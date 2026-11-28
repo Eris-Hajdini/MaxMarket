@@ -28,6 +28,7 @@ import {
   Upload
 } from 'lucide-react';
 import DiscountModal from './DiscountModal';
+import CleanHero from './CleanHero';
 import '../admin.css';
 
 const TRANSPORT_COMPANIES = [
@@ -1948,6 +1949,101 @@ export default function AdminDashboard({
                         onChange={(e) => setEditingForm(prev => ({ ...prev, heroBtn2: e.target.value }))}
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* ── SEKSIONI 3: PAMJA E DREJTPËRDREJTË E DYQANIT (LIVE STOREFRONT PREVIEW) ── */}
+                <div style={{ 
+                  background: '#ffffff', 
+                  padding: '24px', 
+                  borderRadius: '16px', 
+                  border: '1px solid #e2e8f0', 
+                  boxShadow: '0 4px 20px rgba(0,0,0,0.04)' 
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
+                    <div>
+                      <h3 style={{ margin: '0 0 4px', fontSize: '1.15rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>👁️</span> Pamja e Drejtpërdrejtë e Dyqanit (Live Preview)
+                      </h3>
+                      <p style={{ margin: 0, color: '#64748b', fontSize: '0.85rem' }}>
+                        Kështu do të shfaqet në kohë reale faqja juaj në dyqan me të gjitha ndryshimet e bëra:
+                      </p>
+                    </div>
+                    <span style={{ 
+                      fontSize: '0.78rem', 
+                      background: '#ecfdf5', 
+                      color: '#047857', 
+                      padding: '4px 10px', 
+                      borderRadius: '9999px', 
+                      fontWeight: '700' 
+                    }}>
+                      ● Live Sync
+                    </span>
+                  </div>
+
+                  {/* Mock Browser Frame */}
+                  <div style={{ 
+                    border: '1.5px solid #e2e8f0', 
+                    borderRadius: '12px', 
+                    overflow: 'hidden', 
+                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05)' 
+                  }}>
+                    {/* Mock Browser Topbar */}
+                    <div style={{ 
+                      background: '#f8fafc', 
+                      padding: '8px 14px', 
+                      borderBottom: '1px solid #e2e8f0', 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: '8px' 
+                    }}>
+                      <div style={{ display: 'flex', gap: '5px' }}>
+                        <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#ef4444' }} />
+                        <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#f59e0b' }} />
+                        <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#10b981' }} />
+                      </div>
+                      <div style={{ 
+                        margin: '0 auto', 
+                        background: '#ffffff', 
+                        padding: '2px 14px', 
+                        borderRadius: '6px', 
+                        fontSize: '0.75rem', 
+                        color: '#64748b', 
+                        border: '1px solid #e2e8f0' 
+                      }}>
+                        https://mixzone-ks.com
+                      </div>
+                    </div>
+
+                    {/* Live Announcement Topbar */}
+                    <div style={{ 
+                      background: '#111827', 
+                      color: '#fff', 
+                      padding: '8px 16px', 
+                      fontSize: '0.82rem', 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      gap: '8px' 
+                    }}>
+                      <Sparkles size={13} color="#f59e0b" />
+                      <span>{editingForm.topbarText || 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta'}</span>
+                    </div>
+
+                    {/* Live Hero Component Render with current editing values */}
+                    <CleanHero 
+                      settings={{
+                        heroBadge: editingForm.heroBadge,
+                        heroTitle: editingForm.heroTitle,
+                        heroHighlight: editingForm.heroHighlight,
+                        heroSubtitle: editingForm.heroSubtitle,
+                        heroBtn1: editingForm.heroBtn1,
+                        heroBtn2: editingForm.heroBtn2,
+                        heroImage: editingForm.heroImage
+                      }}
+                      onShopNow={() => {}}
+                      onViewOffers={() => {}}
+                    />
                   </div>
                 </div>
 

@@ -6,6 +6,7 @@ export default function ProductCard({
   product,
   isWishlisted,
   isAdmin,
+  isLoggedIn = false,
   onToggleWishlist,
   onAddToCart,
   onQuickView,
@@ -13,9 +14,22 @@ export default function ProductCard({
 }) {
   const [justAdded, setJustAdded] = useState(false);
 
+  // Discounts are visible and applied ONLY for logged-in customers
+  const hasDiscount = Boolean(isLoggedIn && product.oldPrice && Number(product.oldPrice) > Number(product.price));
+  const displayPrice = hasDiscount
+    ? Number(product.price)
+    : (product.oldPrice && Number(product.oldPrice) > Number(product.price) ? Number(product.oldPrice) : Number(product.price));
+  const oldPrice = hasDiscount ? Number(product.oldPrice) : null;
+  const discountPercent = hasDiscount
+    ? (product.discountBadge || `-${Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%`)
+    : null;
+
   const handleAdd = (e) => {
     e.stopPropagation();
-    onAddToCart(product);
+    onAddToCart({
+      ...product,
+      price: displayPrice
+    });
     setJustAdded(true);
     try {
       const rect = e.target.getBoundingClientRect();
@@ -28,12 +42,6 @@ export default function ProductCard({
     } catch (err) {}
     setTimeout(() => setJustAdded(false), 1600);
   };
-
-  const discountPercent = product.discountBadge || (
-    product.oldPrice && product.oldPrice > product.price
-      ? `-${Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%`
-      : null
-  );
 
   const rating = product.rating || 4.8;
   const reviewCount = product.reviews || product.reviewCount || 48;
@@ -75,9 +83,9 @@ export default function ProductCard({
         <div className="mz-pcard-bottom-row">
           <div className="mz-pcard-price-stars">
             <div className="mz-pcard-price-row">
-              <span className="mz-pcard-price">€{Number(product.price).toFixed(2)}</span>
-              {product.oldPrice && Number(product.oldPrice) > Number(product.price) && (
-                <span className="mz-pcard-old-price">€{Number(product.oldPrice).toFixed(2)}</span>
+              <span className="mz-pcard-price">€{displayPrice.toFixed(2)}</span>
+              {oldPrice && (
+                <span className="mz-pcard-old-price">€{oldPrice.toFixed(2)}</span>
               )}
             </div>
 

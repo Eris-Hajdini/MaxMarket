@@ -8,6 +8,7 @@ export default function QuickViewModal({
   onClose, 
   onAddToCart, 
   isWishlisted, 
+  isLoggedIn = false,
   onToggleWishlist,
   onOpenCart
 }) {
@@ -16,8 +17,18 @@ export default function QuickViewModal({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
+  // Discounts are visible and applied ONLY for logged-in customers
+  const hasDiscount = Boolean(isLoggedIn && product.oldPrice && Number(product.oldPrice) > Number(product.price));
+  const displayPrice = hasDiscount
+    ? Number(product.price)
+    : (product.oldPrice && Number(product.oldPrice) > Number(product.price) ? Number(product.oldPrice) : Number(product.price));
+  const oldPrice = hasDiscount ? Number(product.oldPrice) : null;
+  const discountBadge = hasDiscount
+    ? (product.discountBadge || `-${Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%`)
+    : null;
+
   const handleAdd = (e) => {
-    onAddToCart({ ...product, quantity });
+    onAddToCart({ ...product, price: displayPrice, quantity });
     setAdded(true);
     try {
       confetti({ particleCount: 35, spread: 70, origin: { y: 0.6 } });
@@ -41,7 +52,11 @@ export default function QuickViewModal({
         <div className="qv-grid">
           <div className="qv-image-side">
             <img src={product.image} alt={product.name} className="qv-main-img" />
-            {product.badge && <span className="qv-badge">{product.badge}</span>}
+            {discountBadge ? (
+              <span className="qv-badge">{discountBadge}</span>
+            ) : product.badge ? (
+              <span className="qv-badge">{product.badge}</span>
+            ) : null}
           </div>
 
           <div className="qv-details-side">
@@ -54,9 +69,9 @@ export default function QuickViewModal({
             <h2 className="qv-title">{product.name}</h2>
 
             <div className="qv-pricing">
-              <span className="qv-current-price">€{product.price.toFixed(2)}</span>
-              {product.oldPrice && (
-                <span className="qv-old-price">€{product.oldPrice.toFixed(2)}</span>
+              <span className="qv-current-price">€{displayPrice.toFixed(2)}</span>
+              {oldPrice && (
+                <span className="qv-old-price">€{oldPrice.toFixed(2)}</span>
               )}
             </div>
 

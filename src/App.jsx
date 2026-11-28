@@ -216,16 +216,43 @@ function App() {
   // Cart operations
   const handleAddToCart = (product) => {
     const qty = product.quantity || 1;
+    const isLoggedIn = Boolean(currentUser);
+    const hasDiscount = Boolean(isLoggedIn && product.oldPrice && Number(product.oldPrice) > Number(product.price));
+    const effectivePrice = hasDiscount
+      ? Number(product.price)
+      : (product.oldPrice && Number(product.oldPrice) > Number(product.price) ? Number(product.oldPrice) : Number(product.price));
+
     setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
+      const existing = prev.find((item) => String(item.id) === String(product.id));
       if (existing) {
         return prev.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + qty } : item
+          String(item.id) === String(product.id)
+            ? { ...item, price: effectivePrice, quantity: item.quantity + qty }
+            : item
         );
       }
-      return [...prev, { ...product, quantity: qty }];
+      return [...prev, { ...product, price: effectivePrice, quantity: qty }];
     });
   };
+
+  // Sync cart item prices when login status changes (logged-in customers get discounts, guests pay regular price)
+  useEffect(() => {
+    const isLoggedIn = Boolean(currentUser);
+    setCart((prevCart) =>
+      prevCart.map((item) => {
+        const prod = productsList.find((p) => String(p.id) === String(item.id));
+        if (!prod) return item;
+        const hasDiscount = Boolean(isLoggedIn && prod.oldPrice && Number(prod.oldPrice) > Number(prod.price));
+        const effectivePrice = hasDiscount
+          ? Number(prod.price)
+          : (prod.oldPrice && Number(prod.oldPrice) > Number(prod.price) ? Number(prod.oldPrice) : Number(prod.price));
+        return {
+          ...item,
+          price: effectivePrice
+        };
+      })
+    );
+  }, [currentUser, productsList]);
 
   const handleUpdateQuantity = (id, delta) => {
     setCart((prev) =>
@@ -755,6 +782,7 @@ function App() {
                           key={product.id}
                           product={product}
                           isAdmin={isAdmin}
+                          isLoggedIn={Boolean(currentUser)}
                           isWishlisted={wishlist.some((item) => item.id === product.id)}
                           onToggleWishlist={handleToggleWishlist}
                           onAddToCart={handleAddToCart}
@@ -808,11 +836,7 @@ function App() {
           onRemoveFromCart={handleRemoveFromCart}
           onCheckout={() => {
             setIsCartOpen(false);
-            if (!currentUser) {
-              setIsAuthOpen(true);
-            } else {
-              setIsCheckoutOpen(true);
-            }
+            setIsCheckoutOpen(true);
           }}
         />
       )}
@@ -857,6 +881,7 @@ function App() {
         <QuickViewModal
           isOpen={true}
           product={quickViewProduct}
+          isLoggedIn={Boolean(currentUser)}
           onClose={() => setQuickViewProduct(null)}
           onAddToCart={handleAddToCart}
           isWishlisted={wishlist.some((item) => item.id === quickViewProduct.id)}
