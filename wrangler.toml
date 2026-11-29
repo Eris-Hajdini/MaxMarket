@@ -1,0 +1,8 @@
+name = "mixzone"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mixzone-db"
+database_id = "d06fb29d-ba47-4324-8722-00b84d023738"

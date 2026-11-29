@@ -18,6 +18,21 @@ import Footer from './components/Footer';
 import LogoIntro from './components/LogoIntro';
 import AdminDashboard from './components/AdminDashboard';
 import { PRODUCTS as initialProducts, CATEGORIES } from './data';
+import {
+  getProducts,
+  addProductApi,
+  updateProductApi,
+  deleteProductApi,
+  getCategories,
+  addCategoryApi,
+  deleteCategoryApi,
+  getOrders,
+  createOrderApi,
+  updateOrderApi,
+  deleteOrderApi,
+  getSiteSettings,
+  saveSiteSettingsApi
+} from './services/api';
 import { Sparkles, ArrowRight, PlusCircle, ShieldCheck, Edit3, Truck, LayoutDashboard } from 'lucide-react';
 
 const STORAGE_KEY = 'mixzone_products_v5';
@@ -97,7 +112,36 @@ function App() {
     try {
       localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(newSettings));
     } catch (e) {}
+    saveSiteSettingsApi(newSettings, 'hero');
   };
+
+  // Initial load from Cloudflare D1 Database (with fallback to localStorage/cache)
+  useEffect(() => {
+    let isMounted = true;
+    getProducts().then((data) => {
+      if (isMounted && Array.isArray(data) && data.length > 0) {
+        setProductsList(data);
+      }
+    });
+    getCategories().then((data) => {
+      if (isMounted && Array.isArray(data) && data.length > 0) {
+        setCategoriesList(data);
+      }
+    });
+    getOrders().then((data) => {
+      if (isMounted && Array.isArray(data)) {
+        setOrders(data);
+      }
+    });
+    getSiteSettings('hero').then((data) => {
+      if (isMounted && data) {
+        setSiteSettings((prev) => ({ ...prev, ...data }));
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Persist user & view mode
   useEffect(() => {
@@ -144,10 +188,12 @@ function App() {
       if (prev.some((c) => c.id === newCat.id)) return prev;
       return [...prev, newCat];
     });
+    addCategoryApi(newCat);
   };
 
   const handleDeleteCategory = (catId) => {
     setCategoriesList((prev) => prev.filter((c) => c.id !== catId));
+    deleteCategoryApi(catId);
   };
 
   // Load products from localStorage if available, otherwise initialProducts
@@ -346,6 +392,7 @@ function App() {
   // Add Product Handler (Admin)
   const handleAddProduct = (newProduct) => {
     setProductsList((prev) => [newProduct, ...prev]);
+    addProductApi(newProduct);
   };
 
   // Edit Product Handler (Admin)
@@ -353,12 +400,14 @@ function App() {
     setProductsList((prev) =>
       prev.map((item) => (String(item.id) === String(updatedProduct.id) ? { ...item, ...updatedProduct } : item))
     );
+    updateProductApi(updatedProduct);
   };
 
   // Delete Product Handler (Admin)
   const handleDeleteProduct = (productId) => {
     setProductsList((prev) => prev.filter((item) => String(item.id) !== String(productId)));
     setCart((prev) => prev.filter((item) => String(item.id) !== String(productId)));
+    deleteProductApi(productId);
   };
 
   // Customer places order -> Save immediately to orders list with timestamp & status 'pending'
@@ -378,6 +427,7 @@ function App() {
     };
 
     setOrders((prev) => [newOrder, ...prev]);
+    createOrderApi(newOrder);
 
     // Deduct stock for each ordered item
     if (Array.isArray(orderData.items) && orderData.items.length > 0) {
@@ -414,12 +464,16 @@ function App() {
 
   // Stock update handler (Admin inventory)
   const handleUpdateStock = (productId, newStock) => {
+    const stockVal = Math.max(0, parseInt(newStock) || 0);
     setProductsList((prev) =>
-      prev.map((item) =>
-        String(item.id) === String(productId)
-          ? { ...item, stock: Math.max(0, parseInt(newStock) || 0) }
-          : item
-      )
+      prev.map((item) => {
+        if (String(item.id) === String(productId)) {
+          const updated = { ...item, stock: stockVal };
+          updateProductApi(updated);
+          return updated;
+        }
+        return item;
+      })
     );
   };
 
@@ -428,11 +482,13 @@ function App() {
     setOrders((prev) =>
       prev.map((o) => (o.orderId === orderId ? { ...o, status: newStatus } : o))
     );
+    updateOrderApi({ orderId, status: newStatus });
   };
 
   // Admin deletes order
   const handleDeleteOrder = (orderId) => {
     setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+    deleteOrderApi(orderId);
   };
 
   // Admin sets transport company for order
@@ -440,6 +496,7 @@ function App() {
     setOrders((prev) =>
       prev.map((o) => (o.orderId === orderId ? { ...o, transportCompany: company } : o))
     );
+    updateOrderApi({ orderId, transportCompany: company });
   };
 
   // Filter products by category and live search query
