@@ -2,22 +2,25 @@ import React from 'react';
 import { ArrowRight, Sparkles, Leaf, Award, HeartHandshake } from 'lucide-react';
 
 export default function CleanHero({ onShopNow, onViewOffers, settings = {} }) {
-  const heroBadge = settings.heroBadge || 'Koleksioni i Ri 2026 • MixZone';
-  const heroTitle = settings.heroTitle || 'Gjithçka thelbësore\npër një shtëpi';
+  const heroBadge = settings.heroBadge !== undefined ? settings.heroBadge : 'Koleksioni i Ri 2026 • MixZone';
+  const heroTitle = settings.heroTitle !== undefined ? settings.heroTitle : 'Gjithçka thelbësore\npër një shtëpi';
   const heroHighlight = settings.heroHighlight !== undefined ? settings.heroHighlight : 'me stil';
-  const heroSubtitle = settings.heroSubtitle || 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.';
-  const heroBtn1 = settings.heroBtn1 || 'Eksploro koleksionin';
-  const heroBtn2 = settings.heroBtn2 || 'Shiko ofertat';
+  const heroSubtitle = settings.heroSubtitle !== undefined ? settings.heroSubtitle : 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.';
+  const heroBtn1 = settings.heroBtn1 !== undefined ? settings.heroBtn1 : 'Eksploro koleksionin';
+  const heroBtn2 = settings.heroBtn2 !== undefined ? settings.heroBtn2 : 'Shiko ofertat';
   const heroImage = settings.heroImage || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85';
 
   // Floating tags on top-left and bottom-right of the hero photo
-  const badgeTopEmoji = settings.badgeTopEmoji || '✨';
-  const badgeTopTitle = settings.badgeTopTitle || 'Dizajn Modern';
-  const badgeTopSubtitle = settings.badgeTopSubtitle || 'Elegancë & komoditet';
+  // If user clears the text (empty string), remove the badge completely!
+  const badgeTopTitle = settings.badgeTopTitle !== undefined ? settings.badgeTopTitle : 'Dizajn Modern';
+  const badgeTopSubtitle = settings.badgeTopSubtitle !== undefined ? settings.badgeTopSubtitle : 'Elegancë & komoditet';
+  const badgeTopEmoji = settings.badgeTopEmoji !== undefined ? settings.badgeTopEmoji : '✨';
+  const hasTopBadge = Boolean(badgeTopTitle && badgeTopTitle.trim());
 
-  const badgeBottomEmoji = settings.badgeBottomEmoji || '⭐️';
-  const badgeBottomTitle = settings.badgeBottomTitle || '4.9 / 5 Vlerësim';
-  const badgeBottomSubtitle = settings.badgeBottomSubtitle || 'Nga blerësit tanë';
+  const badgeBottomTitle = settings.badgeBottomTitle !== undefined ? settings.badgeBottomTitle : '4.9 / 5 Vlerësim';
+  const badgeBottomSubtitle = settings.badgeBottomSubtitle !== undefined ? settings.badgeBottomSubtitle : 'Nga blerësit tanë';
+  const badgeBottomEmoji = settings.badgeBottomEmoji !== undefined ? settings.badgeBottomEmoji : '⭐️';
+  const hasBottomBadge = Boolean(badgeBottomTitle && badgeBottomTitle.trim());
   return (
     <section className="mz-hero">
       {/* ── 2D Abstract Creative Background Elements ── */}
@@ -55,10 +58,12 @@ export default function CleanHero({ onShopNow, onViewOffers, settings = {} }) {
         {/* Left Column: Typography, Badges & Action Buttons */}
         <div className="mz-hero-left">
           {/* Subtle creative pill chip */}
-          <div className="mz-hero-pill-badge">
-            <Sparkles size={14} className="pill-badge-icon" />
-            <span>{heroBadge}</span>
-          </div>
+          {heroBadge && heroBadge.trim() && (
+            <div className="mz-hero-pill-badge">
+              <Sparkles size={14} className="pill-badge-icon" />
+              <span>{heroBadge}</span>
+            </div>
+          )}
 
           <h1 className="mz-hero-title">
             {heroTitle.split('\n').map((line, idx) => (
@@ -115,23 +120,27 @@ export default function CleanHero({ onShopNow, onViewOffers, settings = {} }) {
               />
             </div>
 
-            {/* 2D Floating Badge 1 (Top Left) */}
-            <div className="mz-floating-tag tag-top">
-              <span className="floating-tag-emoji">{badgeTopEmoji}</span>
-              <div className="floating-tag-text">
-                <strong>{badgeTopTitle}</strong>
-                <small>{badgeTopSubtitle}</small>
+            {/* 2D Floating Badge 1 (Top Left) - Rendered only if title is provided */}
+            {hasTopBadge && (
+              <div className="mz-floating-tag tag-top">
+                {badgeTopEmoji && <span className="floating-tag-emoji">{badgeTopEmoji}</span>}
+                <div className="floating-tag-text">
+                  <strong>{badgeTopTitle}</strong>
+                  {badgeTopSubtitle && <small>{badgeTopSubtitle}</small>}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* 2D Floating Badge 2 (Bottom Right) */}
-            <div className="mz-floating-tag tag-bottom">
-              <span className="floating-tag-emoji">{badgeBottomEmoji}</span>
-              <div className="floating-tag-text">
-                <strong>{badgeBottomTitle}</strong>
-                <small>{badgeBottomSubtitle}</small>
+            {/* 2D Floating Badge 2 (Bottom Right) - Rendered only if title is provided */}
+            {hasBottomBadge && (
+              <div className="mz-floating-tag tag-bottom">
+                {badgeBottomEmoji && <span className="floating-tag-emoji">{badgeBottomEmoji}</span>}
+                <div className="floating-tag-text">
+                  <strong>{badgeBottomTitle}</strong>
+                  {badgeBottomSubtitle && <small>{badgeBottomSubtitle}</small>}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

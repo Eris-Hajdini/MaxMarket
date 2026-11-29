@@ -69,20 +69,20 @@ export default function AdminDashboard({
 
   // Editing state (Header texts & first photo + floating badges)
   const [editingForm, setEditingForm] = useState(() => ({
-    topbarText: siteSettings?.topbarText || 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
-    heroBadge: siteSettings?.heroBadge || 'Koleksioni i Ri 2026 • MixZone',
-    heroTitle: siteSettings?.heroTitle || 'Gjithçka thelbësore\npër një shtëpi',
+    topbarText: siteSettings?.topbarText !== undefined ? siteSettings.topbarText : 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
+    heroBadge: siteSettings?.heroBadge !== undefined ? siteSettings.heroBadge : 'Koleksioni i Ri 2026 • MixZone',
+    heroTitle: siteSettings?.heroTitle !== undefined ? siteSettings.heroTitle : 'Gjithçka thelbësore\npër një shtëpi',
     heroHighlight: siteSettings?.heroHighlight !== undefined ? siteSettings.heroHighlight : 'me stil',
-    heroSubtitle: siteSettings?.heroSubtitle || 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
-    heroBtn1: siteSettings?.heroBtn1 || 'Eksploro koleksionin',
-    heroBtn2: siteSettings?.heroBtn2 || 'Shiko ofertat',
-    heroImage: siteSettings?.heroImage || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
-    badgeTopEmoji: siteSettings?.badgeTopEmoji || '✨',
-    badgeTopTitle: siteSettings?.badgeTopTitle || 'Dizajn Modern',
-    badgeTopSubtitle: siteSettings?.badgeTopSubtitle || 'Elegancë & komoditet',
-    badgeBottomEmoji: siteSettings?.badgeBottomEmoji || '⭐️',
-    badgeBottomTitle: siteSettings?.badgeBottomTitle || '4.9 / 5 Vlerësim',
-    badgeBottomSubtitle: siteSettings?.badgeBottomSubtitle || 'Nga blerësit tanë'
+    heroSubtitle: siteSettings?.heroSubtitle !== undefined ? siteSettings.heroSubtitle : 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
+    heroBtn1: siteSettings?.heroBtn1 !== undefined ? siteSettings.heroBtn1 : 'Eksploro koleksionin',
+    heroBtn2: siteSettings?.heroBtn2 !== undefined ? siteSettings.heroBtn2 : 'Shiko ofertat',
+    heroImage: siteSettings?.heroImage !== undefined ? siteSettings.heroImage : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
+    badgeTopEmoji: siteSettings?.badgeTopEmoji !== undefined ? siteSettings.badgeTopEmoji : '✨',
+    badgeTopTitle: siteSettings?.badgeTopTitle !== undefined ? siteSettings.badgeTopTitle : 'Dizajn Modern',
+    badgeTopSubtitle: siteSettings?.badgeTopSubtitle !== undefined ? siteSettings.badgeTopSubtitle : 'Elegancë & komoditet',
+    badgeBottomEmoji: siteSettings?.badgeBottomEmoji !== undefined ? siteSettings.badgeBottomEmoji : '⭐️',
+    badgeBottomTitle: siteSettings?.badgeBottomTitle !== undefined ? siteSettings.badgeBottomTitle : '4.9 / 5 Vlerësim',
+    badgeBottomSubtitle: siteSettings?.badgeBottomSubtitle !== undefined ? siteSettings.badgeBottomSubtitle : 'Nga blerësit tanë'
   }));
 
   const [editingSavedToast, setEditingSavedToast] = useState(false);
@@ -1860,9 +1860,47 @@ export default function AdminDashboard({
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                     {/* Top Left Badge Card */}
                     <div style={{ background: '#ffffff', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
-                        <span style={{ fontSize: '1.1rem' }}>↖️</span>
-                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Sipër-Majtas (Top Left)</strong>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontSize: '1.1rem' }}>↖️</span>
+                          <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Sipër-Majtas (Top Left)</strong>
+                        </div>
+                        {editingForm.badgeTopTitle ? (
+                          <button
+                            type="button"
+                            style={{
+                              background: '#fee2e2',
+                              color: '#b91c1c',
+                              border: '1px solid #fecaca',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.75rem',
+                              fontWeight: '600',
+                              cursor: 'pointer'
+                            }}
+                            onClick={() => setEditingForm(prev => ({ ...prev, badgeTopTitle: '', badgeTopSubtitle: '', badgeTopEmoji: '' }))}
+                            title="Hiq plotësisht këtë etiketë nga fotoja"
+                          >
+                            ✕ Hiq nga fotoja
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            style={{
+                              background: '#eff6ff',
+                              color: '#1d4ed8',
+                              border: '1px solid #bfdbfe',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.75rem',
+                              fontWeight: '600',
+                              cursor: 'pointer'
+                            }}
+                            onClick={() => setEditingForm(prev => ({ ...prev, badgeTopTitle: 'Dizajn Modern', badgeTopSubtitle: 'Elegancë & komoditet', badgeTopEmoji: '✨' }))}
+                          >
+                            + Shto etiketën
+                          </button>
+                        )}
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '10px', marginBottom: '10px' }}>
@@ -1875,18 +1913,19 @@ export default function AdminDashboard({
                             className="modern-input no-icon"
                             style={{ textAlign: 'center', fontSize: '1.1rem' }}
                             value={editingForm.badgeTopEmoji || ''}
+                            placeholder="✨"
                             onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopEmoji: e.target.value }))}
                           />
                         </div>
 
                         <div>
                           <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                            Titulli:
+                            Titulli: (Lëre bosh për ta hequr)
                           </label>
                           <input
                             type="text"
                             className="modern-input no-icon"
-                            placeholder="Dizajn Modern"
+                            placeholder="Dizajn Modern (bosh = e hequr)"
                             value={editingForm.badgeTopTitle || ''}
                             onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopTitle: e.target.value }))}
                           />
@@ -1905,13 +1944,56 @@ export default function AdminDashboard({
                           onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopSubtitle: e.target.value }))}
                         />
                       </div>
+                      {!editingForm.badgeTopTitle && (
+                        <span style={{ display: 'block', marginTop: '6px', fontSize: '0.75rem', color: '#dc2626', fontWeight: '600' }}>
+                          ✕ Kjo etiketë është e hequr nga fotoja
+                        </span>
+                      )}
                     </div>
 
                     {/* Bottom Right Badge Card */}
                     <div style={{ background: '#ffffff', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
-                        <span style={{ fontSize: '1.1rem' }}>↘️</span>
-                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Poshtë-Djathtas (Bottom Right)</strong>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontSize: '1.1rem' }}>↘️</span>
+                          <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Poshtë-Djathtas (Bottom Right)</strong>
+                        </div>
+                        {editingForm.badgeBottomTitle ? (
+                          <button
+                            type="button"
+                            style={{
+                              background: '#fee2e2',
+                              color: '#b91c1c',
+                              border: '1px solid #fecaca',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.75rem',
+                              fontWeight: '600',
+                              cursor: 'pointer'
+                            }}
+                            onClick={() => setEditingForm(prev => ({ ...prev, badgeBottomTitle: '', badgeBottomSubtitle: '', badgeBottomEmoji: '' }))}
+                            title="Hiq plotësisht këtë etiketë nga fotoja"
+                          >
+                            ✕ Hiq nga fotoja
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            style={{
+                              background: '#eff6ff',
+                              color: '#1d4ed8',
+                              border: '1px solid #bfdbfe',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.75rem',
+                              fontWeight: '600',
+                              cursor: 'pointer'
+                            }}
+                            onClick={() => setEditingForm(prev => ({ ...prev, badgeBottomTitle: '4.9 / 5 Vlerësim', badgeBottomSubtitle: 'Nga blerësit tanë', badgeBottomEmoji: '⭐️' }))}
+                          >
+                            + Shto etiketën
+                          </button>
+                        )}
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '10px', marginBottom: '10px' }}>
@@ -1924,18 +2006,19 @@ export default function AdminDashboard({
                             className="modern-input no-icon"
                             style={{ textAlign: 'center', fontSize: '1.1rem' }}
                             value={editingForm.badgeBottomEmoji || ''}
+                            placeholder="⭐️"
                             onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomEmoji: e.target.value }))}
                           />
                         </div>
 
                         <div>
                           <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                            Titulli:
+                            Titulli: (Lëre bosh për ta hequr)
                           </label>
                           <input
                             type="text"
                             className="modern-input no-icon"
-                            placeholder="4.9 / 5 Vlerësim"
+                            placeholder="4.9 / 5 Vlerësim (bosh = e hequr)"
                             value={editingForm.badgeBottomTitle || ''}
                             onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomTitle: e.target.value }))}
                           />
@@ -1954,6 +2037,11 @@ export default function AdminDashboard({
                           onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomSubtitle: e.target.value }))}
                         />
                       </div>
+                      {!editingForm.badgeBottomTitle && (
+                        <span style={{ display: 'block', marginTop: '6px', fontSize: '0.75rem', color: '#dc2626', fontWeight: '600' }}>
+                          ✕ Kjo etiketë është e hequr nga fotoja
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
