@@ -187,6 +187,12 @@ export default function AdminDashboard({
   const [newCatName, setNewCatName] = useState('');
   const [newCatIcon, setNewCatIcon] = useState('Sparkles');
   const [newCatBadge, setNewCatBadge] = useState('');
+  const [newCatImage, setNewCatImage] = useState('');
+  const newCatFileRef = useRef(null);
+
+  // Edit category state
+  const [editCatData, setEditCatData] = useState(null); // null = closed, object = category being edited
+  const editCatFileRef = useRef(null);
 
   // Search filter for dedicated tabs
   const [productSearch, setProductSearch] = useState('');
@@ -292,7 +298,8 @@ export default function AdminDashboard({
       name: newCatName.trim(),
       icon: newCatIcon,
       count: 0,
-      badge: newCatBadge.trim() || null
+      badge: newCatBadge.trim() || null,
+      image: newCatImage || null
     };
 
     if (onAddCategory) {
@@ -301,7 +308,48 @@ export default function AdminDashboard({
 
     setNewCatName('');
     setNewCatBadge('');
+    setNewCatImage('');
     setIsAddCategoryOpen(false);
+  };
+
+  // Handle category image upload (new)
+  const handleNewCatFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => setNewCatImage(evt.target.result);
+    reader.readAsDataURL(file);
+  };
+
+  // Handle category image upload (edit)
+  const handleEditCatFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => setEditCatData(prev => ({ ...prev, image: evt.target.result }));
+    reader.readAsDataURL(file);
+  };
+
+  // Handle Save Edit Category
+  const handleSaveEditCategory = (e) => {
+    e.preventDefault();
+    if (!editCatData || !editCatData.name.trim()) return;
+
+    // Use onAddCategory with the same id to overwrite (upsert)
+    if (onAddCategory) {
+      // We call delete then add, or directly use the update path
+      // Since handleAddCategory checks for duplicate id, we need to delete first
+      if (onDeleteCategory) onDeleteCategory(editCatData.id);
+      setTimeout(() => {
+        onAddCategory({
+          ...editCatData,
+          name: editCatData.name.trim(),
+          badge: editCatData.badge?.trim() || null,
+          image: editCatData.image || null
+        });
+      }, 50);
+    }
+    setEditCatData(null);
   };
 
   return (
@@ -1244,44 +1292,72 @@ export default function AdminDashboard({
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px', marginTop: '20px' }}>
                 {categories.map((cat) => (
-                  <div key={cat.id} style={{ border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '18px', background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                      <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <LayoutGrid size={20} />
+                  <div key={cat.id} style={{ border: '1.5px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                    {/* Category photo */}
+                    {cat.image ? (
+                      <div style={{ width: '100%', height: '110px', overflow: 'hidden', background: '#f1f5f9' }}>
+                        <img src={cat.image} alt={cat.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
-                      <span className="nav-badge-pill" style={{ background: '#2563eb', color: '#fff' }}>
-                        {products.filter(p => cat.id === 'all' ? true : p.category === cat.id).length} artikuj
-                      </span>
+                    ) : (
+                      <div style={{ width: '100%', height: '64px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <LayoutGrid size={28} color="#2563eb" />
+                      </div>
+                    )}
+
+                    <div style={{ padding: '14px 16px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.0rem', fontWeight: '700' }}>{cat.name}</h3>
+                        <span className="nav-badge-pill" style={{ background: '#2563eb', color: '#fff', fontSize: '0.72rem' }}>
+                          {products.filter(p => cat.id === 'all' ? true : p.category === cat.id).length} artikuj
+                        </span>
+                      </div>
+                      <p style={{ margin: '0 0 6px', fontSize: '0.78rem', color: '#94a3b8' }}>slug: {cat.id}</p>
+                      {cat.badge && (
+                        <span style={{ display: 'inline-block', marginBottom: '10px', fontSize: '0.72rem', fontWeight: '700', padding: '2px 8px', borderRadius: '12px', background: '#dcfce7', color: '#16a34a' }}>
+                          {cat.badge}
+                        </span>
+                      )}
+
+                      {/* Edit + Delete buttons */}
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                        <button
+                          onClick={() => setEditCatData({ ...cat })}
+                          style={{
+                            flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px',
+                            padding: '7px 10px', borderRadius: '9px',
+                            border: '1.5px solid #bfdbfe', background: '#eff6ff',
+                            color: '#2563eb', fontSize: '0.8rem', fontWeight: '700',
+                            cursor: 'pointer', transition: 'all 0.2s'
+                          }}
+                          onMouseEnter={e => { e.currentTarget.style.background = '#dbeafe'; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = '#eff6ff'; }}
+                        >
+                          <Edit3 size={13} />
+                          Ndrysho
+                        </button>
+                        {cat.id !== 'all' && cat.id !== 'offers' && onDeleteCategory && (
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`A jeni të sigurt që dëshironi të fshini kategorinë "${cat.name}"?`)) {
+                                onDeleteCategory(cat.id);
+                              }
+                            }}
+                            style={{
+                              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px',
+                              padding: '7px 10px', borderRadius: '9px',
+                              border: '1.5px solid #fecaca', background: '#fff5f5',
+                              color: '#dc2626', fontSize: '0.8rem', fontWeight: '700',
+                              cursor: 'pointer', transition: 'all 0.2s'
+                            }}
+                            onMouseEnter={e => { e.currentTarget.style.background = '#fee2e2'; }}
+                            onMouseLeave={e => { e.currentTarget.style.background = '#fff5f5'; }}
+                          >
+                            <Trash2 size={13} />
+                            Fshij
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <h3 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: '700' }}>{cat.name}</h3>
-                    <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>slug: {cat.id}</p>
-                    {cat.badge && (
-                      <span style={{ display: 'inline-block', marginTop: '8px', fontSize: '0.72rem', fontWeight: '700', padding: '2px 8px', borderRadius: '12px', background: '#dcfce7', color: '#16a34a' }}>
-                        {cat.badge}
-                      </span>
-                    )}
-                    {cat.id !== 'all' && cat.id !== 'offers' && onDeleteCategory && (
-                      <button
-                        onClick={() => {
-                          if (window.confirm(`A jeni të sigurt që dëshironi të fshini kategorinë "${cat.name}"?`)) {
-                            onDeleteCategory(cat.id);
-                          }
-                        }}
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: '5px',
-                          marginTop: '12px', width: '100%', justifyContent: 'center',
-                          padding: '7px 12px', borderRadius: '9px',
-                          border: '1.5px solid #fecaca', background: '#fff5f5',
-                          color: '#dc2626', fontSize: '0.8rem', fontWeight: '700',
-                          cursor: 'pointer', transition: 'all 0.2s'
-                        }}
-                        onMouseEnter={e => { e.currentTarget.style.background = '#fee2e2'; }}
-                        onMouseLeave={e => { e.currentTarget.style.background = '#fff5f5'; }}
-                      >
-                        <Trash2 size={14} />
-                        Fshij Kategorinë
-                      </button>
-                    )}
                   </div>
                 ))}
               </div>
@@ -2319,8 +2395,45 @@ export default function AdminDashboard({
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   required
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none' }}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none', boxSizing: 'border-box' }}
                 />
+              </div>
+
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                  Foto e Kategorisë (Opsionale)
+                </label>
+                {newCatImage && (
+                  <div style={{ marginBottom: '10px', borderRadius: '10px', overflow: 'hidden', height: '120px', background: '#f1f5f9' }}>
+                    <img src={newCatImage} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    ref={newCatFileRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleNewCatFileChange}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => newCatFileRef.current?.click()}
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 16px', borderRadius: '8px', border: '1.5px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem' }}
+                  >
+                    <Upload size={15} />
+                    Zgjidh Foto
+                  </button>
+                  {newCatImage && (
+                    <button
+                      type="button"
+                      onClick={() => setNewCatImage('')}
+                      style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #fecaca', background: '#fff5f5', color: '#dc2626', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem' }}
+                    >
+                      ✕ Hiq
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div style={{ marginBottom: '16px' }}>
@@ -2332,7 +2445,7 @@ export default function AdminDashboard({
                   placeholder="E Re, Trend, etj."
                   value={newCatBadge}
                   onChange={(e) => setNewCatBadge(e.target.value)}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none' }}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none', boxSizing: 'border-box' }}
                 />
               </div>
 
@@ -2340,7 +2453,7 @@ export default function AdminDashboard({
                 <button
                   type="button"
                   style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontWeight: '600' }}
-                  onClick={() => setIsAddCategoryOpen(false)}
+                  onClick={() => { setIsAddCategoryOpen(false); setNewCatName(''); setNewCatBadge(''); setNewCatImage(''); }}
                 >
                   Anulo
                 </button>
@@ -2350,6 +2463,105 @@ export default function AdminDashboard({
                 >
                   <Plus size={16} style={{ display: 'inline', marginRight: '4px' }} />
                   Krijo Kategorinë
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Ndrysho Kategorinë ── */}
+      {editCatData && (
+        <div className="admin-quick-action-modal-backdrop" onClick={() => setEditCatData(null)}>
+          <div className="admin-quick-action-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <button className="modal-close-icon" onClick={() => setEditCatData(null)}>
+              <X size={18} />
+            </button>
+
+            <h3 style={{ margin: '0 0 6px', fontSize: '1.25rem' }}>
+              ✏️ Ndrysho Kategorinë
+            </h3>
+            <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '0.85rem' }}>
+              Ndrysho emrin, foton dhe etiketën e kategorisë.
+            </p>
+
+            <form onSubmit={handleSaveEditCategory}>
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                  Emri i Kategorisë *
+                </label>
+                <input
+                  type="text"
+                  value={editCatData.name}
+                  onChange={(e) => setEditCatData(prev => ({ ...prev, name: e.target.value }))}
+                  required
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                  Foto e Kategorisë
+                </label>
+                {editCatData.image && (
+                  <div style={{ marginBottom: '10px', borderRadius: '10px', overflow: 'hidden', height: '120px', background: '#f1f5f9' }}>
+                    <img src={editCatData.image} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    ref={editCatFileRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleEditCatFileChange}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => editCatFileRef.current?.click()}
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 16px', borderRadius: '8px', border: '1.5px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem' }}
+                  >
+                    <Upload size={15} />
+                    {editCatData.image ? 'Ndrysho Foton' : 'Zgjidh Foto'}
+                  </button>
+                  {editCatData.image && (
+                    <button
+                      type="button"
+                      onClick={() => setEditCatData(prev => ({ ...prev, image: null }))}
+                      style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #fecaca', background: '#fff5f5', color: '#dc2626', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem' }}
+                    >
+                      ✕ Hiq
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                  Etiketë / Badge (Opsionale)
+                </label>
+                <input
+                  type="text"
+                  placeholder="E Re, Trend, etj."
+                  value={editCatData.badge || ''}
+                  onChange={(e) => setEditCatData(prev => ({ ...prev, badge: e.target.value }))}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+                <button
+                  type="button"
+                  style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontWeight: '600' }}
+                  onClick={() => setEditCatData(null)}
+                >
+                  Anulo
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', cursor: 'pointer', fontWeight: '700' }}
+                >
+                  💾 Ruaj Ndryshimet
                 </button>
               </div>
             </form>
