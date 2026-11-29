@@ -9,6 +9,15 @@ export default function CleanHero({ onShopNow, onViewOffers, settings = {} }) {
   const heroBtn1 = settings.heroBtn1 || 'Eksploro koleksionin';
   const heroBtn2 = settings.heroBtn2 || 'Shiko ofertat';
   const heroImage = settings.heroImage || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85';
+
+  // Floating tags on top-left and bottom-right of the hero photo
+  const badgeTopEmoji = settings.badgeTopEmoji || '✨';
+  const badgeTopTitle = settings.badgeTopTitle || 'Dizajn Modern';
+  const badgeTopSubtitle = settings.badgeTopSubtitle || 'Elegancë & komoditet';
+
+  const badgeBottomEmoji = settings.badgeBottomEmoji || '⭐️';
+  const badgeBottomTitle = settings.badgeBottomTitle || '4.9 / 5 Vlerësim';
+  const badgeBottomSubtitle = settings.badgeBottomSubtitle || 'Nga blerësit tanë';
   return (
     <section className="mz-hero">
       {/* ── 2D Abstract Creative Background Elements ── */}
@@ -108,19 +117,19 @@ export default function CleanHero({ onShopNow, onViewOffers, settings = {} }) {
 
             {/* 2D Floating Badge 1 (Top Left) */}
             <div className="mz-floating-tag tag-top">
-              <span className="floating-tag-emoji">✨</span>
+              <span className="floating-tag-emoji">{badgeTopEmoji}</span>
               <div className="floating-tag-text">
-                <strong>Dizajn Modern</strong>
-                <small>Elegancë & komoditet</small>
+                <strong>{badgeTopTitle}</strong>
+                <small>{badgeTopSubtitle}</small>
               </div>
             </div>
 
             {/* 2D Floating Badge 2 (Bottom Right) */}
             <div className="mz-floating-tag tag-bottom">
-              <span className="floating-tag-emoji">⭐️</span>
+              <span className="floating-tag-emoji">{badgeBottomEmoji}</span>
               <div className="floating-tag-text">
-                <strong>4.9 / 5 Vlerësim</strong>
-                <small>Nga blerësit tanë</small>
+                <strong>{badgeBottomTitle}</strong>
+                <small>{badgeBottomSubtitle}</small>
               </div>
             </div>
           </div>

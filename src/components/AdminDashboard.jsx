@@ -67,7 +67,7 @@ export default function AdminDashboard({
   const [dateRange, setDateRange] = useState('Oct 1 – Oct 31, 2026');
   const [showDateDropdown, setShowDateDropdown] = useState(false);
 
-  // Editing state (Header texts & first photo)
+  // Editing state (Header texts & first photo + floating badges)
   const [editingForm, setEditingForm] = useState(() => ({
     topbarText: siteSettings?.topbarText || 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
     heroBadge: siteSettings?.heroBadge || 'Koleksioni i Ri 2026 • MixZone',
@@ -76,7 +76,13 @@ export default function AdminDashboard({
     heroSubtitle: siteSettings?.heroSubtitle || 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
     heroBtn1: siteSettings?.heroBtn1 || 'Eksploro koleksionin',
     heroBtn2: siteSettings?.heroBtn2 || 'Shiko ofertat',
-    heroImage: siteSettings?.heroImage || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85'
+    heroImage: siteSettings?.heroImage || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
+    badgeTopEmoji: siteSettings?.badgeTopEmoji || '✨',
+    badgeTopTitle: siteSettings?.badgeTopTitle || 'Dizajn Modern',
+    badgeTopSubtitle: siteSettings?.badgeTopSubtitle || 'Elegancë & komoditet',
+    badgeBottomEmoji: siteSettings?.badgeBottomEmoji || '⭐️',
+    badgeBottomTitle: siteSettings?.badgeBottomTitle || '4.9 / 5 Vlerësim',
+    badgeBottomSubtitle: siteSettings?.badgeBottomSubtitle || 'Nga blerësit tanë'
   }));
 
   const [editingSavedToast, setEditingSavedToast] = useState(false);
@@ -1842,6 +1848,116 @@ export default function AdminDashboard({
                   </div>
                 </div>
 
+                {/* ── SEKSIONI 1B: TEKSTET MBI FOTO (TOP-LEFT & BOTTOM-RIGHT) ── */}
+                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                  <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
+                    🏷️ Tekstet Mbi Foto (Top-Left & Bottom-Right)
+                  </h3>
+                  <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '0.85rem' }}>
+                    Ndryshoni etiketat lundruese që shfaqen sipër-majtas dhe poshtë-djathtas mbi foton kryesore.
+                  </p>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                    {/* Top Left Badge Card */}
+                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
+                        <span style={{ fontSize: '1.1rem' }}>↖️</span>
+                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Sipër-Majtas (Top Left)</strong>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '10px', marginBottom: '10px' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                            Emoji / Ikona:
+                          </label>
+                          <input
+                            type="text"
+                            className="modern-input no-icon"
+                            style={{ textAlign: 'center', fontSize: '1.1rem' }}
+                            value={editingForm.badgeTopEmoji || ''}
+                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopEmoji: e.target.value }))}
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                            Titulli:
+                          </label>
+                          <input
+                            type="text"
+                            className="modern-input no-icon"
+                            placeholder="Dizajn Modern"
+                            value={editingForm.badgeTopTitle || ''}
+                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopTitle: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                          Nëntitulli i etiketës:
+                        </label>
+                        <input
+                          type="text"
+                          className="modern-input no-icon"
+                          placeholder="Elegancë & komoditet"
+                          value={editingForm.badgeTopSubtitle || ''}
+                          onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopSubtitle: e.target.value }))}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Bottom Right Badge Card */}
+                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
+                        <span style={{ fontSize: '1.1rem' }}>↘️</span>
+                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Poshtë-Djathtas (Bottom Right)</strong>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '10px', marginBottom: '10px' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                            Emoji / Ikona:
+                          </label>
+                          <input
+                            type="text"
+                            className="modern-input no-icon"
+                            style={{ textAlign: 'center', fontSize: '1.1rem' }}
+                            value={editingForm.badgeBottomEmoji || ''}
+                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomEmoji: e.target.value }))}
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                            Titulli:
+                          </label>
+                          <input
+                            type="text"
+                            className="modern-input no-icon"
+                            placeholder="4.9 / 5 Vlerësim"
+                            value={editingForm.badgeBottomTitle || ''}
+                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomTitle: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                          Nëntitulli i etiketës:
+                        </label>
+                        <input
+                          type="text"
+                          className="modern-input no-icon"
+                          placeholder="Nga blerësit tanë"
+                          value={editingForm.badgeBottomSubtitle || ''}
+                          onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomSubtitle: e.target.value }))}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* ── SEKSIONI 2: TEKSTET NËN HEADER ── */}
                 <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                   <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
@@ -2032,15 +2148,7 @@ export default function AdminDashboard({
 
                     {/* Live Hero Component Render with current editing values */}
                     <CleanHero 
-                      settings={{
-                        heroBadge: editingForm.heroBadge,
-                        heroTitle: editingForm.heroTitle,
-                        heroHighlight: editingForm.heroHighlight,
-                        heroSubtitle: editingForm.heroSubtitle,
-                        heroBtn1: editingForm.heroBtn1,
-                        heroBtn2: editingForm.heroBtn2,
-                        heroImage: editingForm.heroImage
-                      }}
+                      settings={editingForm}
                       onShopNow={() => {}}
                       onViewOffers={() => {}}
                     />
@@ -2070,7 +2178,13 @@ export default function AdminDashboard({
                         heroSubtitle: 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
                         heroBtn1: 'Eksploro koleksionin',
                         heroBtn2: 'Shiko ofertat',
-                        heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85'
+                        heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
+                        badgeTopEmoji: '✨',
+                        badgeTopTitle: 'Dizajn Modern',
+                        badgeTopSubtitle: 'Elegancë & komoditet',
+                        badgeBottomEmoji: '⭐️',
+                        badgeBottomTitle: '4.9 / 5 Vlerësim',
+                        badgeBottomSubtitle: 'Nga blerësit tanë'
                       });
                     }}
                   >

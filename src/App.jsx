@@ -35,7 +35,13 @@ const DEFAULT_SITE_SETTINGS = {
   heroSubtitle: 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
   heroBtn1: 'Eksploro koleksionin',
   heroBtn2: 'Shiko ofertat',
-  heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85'
+  heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
+  badgeTopEmoji: '✨',
+  badgeTopTitle: 'Dizajn Modern',
+  badgeTopSubtitle: 'Elegancë & komoditet',
+  badgeBottomEmoji: '⭐️',
+  badgeBottomTitle: '4.9 / 5 Vlerësim',
+  badgeBottomSubtitle: 'Nga blerësit tanë'
 };
 
 function App() {
