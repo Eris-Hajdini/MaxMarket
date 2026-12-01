@@ -82,7 +82,13 @@ export default function AdminDashboard({
     badgeTopSubtitle: siteSettings?.badgeTopSubtitle !== undefined ? siteSettings.badgeTopSubtitle : 'Elegancë & komoditet',
     badgeBottomEmoji: siteSettings?.badgeBottomEmoji !== undefined ? siteSettings.badgeBottomEmoji : '⭐️',
     badgeBottomTitle: siteSettings?.badgeBottomTitle !== undefined ? siteSettings.badgeBottomTitle : '4.9 / 5 Vlerësim',
-    badgeBottomSubtitle: siteSettings?.badgeBottomSubtitle !== undefined ? siteSettings.badgeBottomSubtitle : 'Nga blerësit tanë'
+    badgeBottomSubtitle: siteSettings?.badgeBottomSubtitle !== undefined ? siteSettings.badgeBottomSubtitle : 'Nga blerësit tanë',
+    // Contact info
+    contactPhone: siteSettings?.contactPhone !== undefined ? siteSettings.contactPhone : '+383 44 123 456',
+    contactEmail: siteSettings?.contactEmail !== undefined ? siteSettings.contactEmail : 'info@mixzone-ks.com',
+    contactAddress: siteSettings?.contactAddress !== undefined ? siteSettings.contactAddress : 'Prishtinë, Kosovë',
+    contactHours: siteSettings?.contactHours !== undefined ? siteSettings.contactHours : 'E Hënë – E Shtunë: 08:00 – 20:00',
+    contactBrandDesc: siteSettings?.contactBrandDesc !== undefined ? siteSettings.contactBrandDesc : 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.'
   }));
 
   const [editingSavedToast, setEditingSavedToast] = useState(false);
@@ -2232,7 +2238,94 @@ export default function AdminDashboard({
                   </div>
                 </div>
 
-                {/* ── SEKSIONI 3: PAMJA E DREJTPËRDREJTË E DYQANIT (LIVE STOREFRONT PREVIEW) ── */}
+                {/* ── SEKSIONI 3: KONTAKTI (FOOTER) ── */}
+                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                  <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
+                    📞 Informacioni i Kontaktit (Footer)
+                  </h3>
+                  <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '0.85rem' }}>
+                    Ndryshoni numrin e telefonit, emailin, adresën, orarin dhe përshkrimin e dyqanit që shfaqen në fund të faqes.
+                  </p>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                    {/* Phone */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                        📱 Numri i Telefonit:
+                      </label>
+                      <input
+                        type="text"
+                        className="modern-input no-icon"
+                        style={{ width: '100%' }}
+                        placeholder="+383 44 000 000"
+                        value={editingForm.contactPhone || ''}
+                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactPhone: e.target.value }))}
+                      />
+                    </div>
+
+                    {/* Email */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                        ✉️ Email:
+                      </label>
+                      <input
+                        type="text"
+                        className="modern-input no-icon"
+                        style={{ width: '100%' }}
+                        placeholder="info@mixzone-ks.com"
+                        value={editingForm.contactEmail || ''}
+                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactEmail: e.target.value }))}
+                      />
+                    </div>
+
+                    {/* Address */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                        📍 Adresa:
+                      </label>
+                      <input
+                        type="text"
+                        className="modern-input no-icon"
+                        style={{ width: '100%' }}
+                        placeholder="Prishtinë, Kosovë"
+                        value={editingForm.contactAddress || ''}
+                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactAddress: e.target.value }))}
+                      />
+                    </div>
+
+                    {/* Hours */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                        🕐 Orari i Punës:
+                      </label>
+                      <input
+                        type="text"
+                        className="modern-input no-icon"
+                        style={{ width: '100%' }}
+                        placeholder="E Hënë – E Shtunë: 08:00 – 20:00"
+                        value={editingForm.contactHours || ''}
+                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactHours: e.target.value }))}
+                      />
+                    </div>
+
+                    {/* Brand description */}
+                    <div style={{ gridColumn: 'span 2' }}>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                        📝 Përshkrimi i Dyqanit (shfaqet në Footer):
+                      </label>
+                      <textarea
+                        rows={3}
+                        className="modern-textarea"
+                        style={{ width: '100%' }}
+                        placeholder="Gjithçka thelbësore për një shtëpi..."
+                        value={editingForm.contactBrandDesc || ''}
+                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactBrandDesc: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── SEKSIONI 4: PAMJA E DREJTPËRDREJTË E DYQANIT (LIVE STOREFRONT PREVIEW) ── */}
                 <div style={{ 
                   background: '#ffffff', 
                   padding: '24px', 
@@ -2348,7 +2441,12 @@ export default function AdminDashboard({
                         badgeTopSubtitle: 'Elegancë & komoditet',
                         badgeBottomEmoji: '⭐️',
                         badgeBottomTitle: '4.9 / 5 Vlerësim',
-                        badgeBottomSubtitle: 'Nga blerësit tanë'
+                        badgeBottomSubtitle: 'Nga blerësit tanë',
+                        contactPhone: '+383 44 123 456',
+                        contactEmail: 'info@mixzone-ks.com',
+                        contactAddress: 'Prishtinë, Kosovë',
+                        contactHours: 'E Hënë – E Shtunë: 08:00 – 20:00',
+                        contactBrandDesc: 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.'
                       });
                     }}
                   >

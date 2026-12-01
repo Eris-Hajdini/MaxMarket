@@ -56,7 +56,13 @@ const DEFAULT_SITE_SETTINGS = {
   badgeTopSubtitle: 'Elegancë & komoditet',
   badgeBottomEmoji: '⭐️',
   badgeBottomTitle: '4.9 / 5 Vlerësim',
-  badgeBottomSubtitle: 'Nga blerësit tanë'
+  badgeBottomSubtitle: 'Nga blerësit tanë',
+  // Contact info (editable from Admin > Editing)
+  contactPhone: '+383 44 123 456',
+  contactEmail: 'info@mixzone-ks.com',
+  contactAddress: 'Prishtinë, Kosovë',
+  contactHours: 'E Hënë – E Shtunë: 08:00 – 20:00',
+  contactBrandDesc: 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.'
 };
 
 function App() {
@@ -878,13 +884,7 @@ function App() {
 
           {/* Footer */}
           <Footer 
-            categories={categoriesList}
-            onSelectCategory={(catId) => {
-              setActiveCategory(catId);
-              setSearchQuery('');
-              setStorePage('products');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }} 
+            siteSettings={siteSettings}
           />
         </>
       )}
