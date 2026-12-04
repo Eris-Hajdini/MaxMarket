@@ -953,7 +953,7 @@ function App() {
         />
       )}
 
-      {isAddProductOpen && (
+      {isAdmin && isAddProductOpen && (
         <AddProductModal
           categories={categoriesList}
           onClose={() => setIsAddProductOpen(false)}
@@ -961,7 +961,7 @@ function App() {
         />
       )}
 
-      {editingProduct && (
+      {isAdmin && editingProduct && (
         <EditProductModal
           isOpen={true}
           product={editingProduct}

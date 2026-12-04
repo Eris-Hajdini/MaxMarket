@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Save, Image as ImageIcon, Tag, FileText, DollarSign, Trash2, Edit3, Check, Upload } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import AiDescriptionButton from './AiDescriptionButton';
 
 const SAMPLE_IMAGES = [
   { label: 'Set Porcelani', url: 'https://images.unsplash.com/photo-1614088445129-843c085e6834?auto=format&fit=crop&w=800&q=80' },
@@ -333,9 +334,21 @@ export default function EditProductModal({
 
             {/* Description */}
             <div className="modern-form-group">
-              <label className="modern-label">
-                <FileText size={15} /> Përshkrimi i Artikullit *
-              </label>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                <label className="modern-label" style={{ marginBottom: 0 }}>
+                  <FileText size={15} /> Përshkrimi i Artikullit *
+                </label>
+                <AiDescriptionButton
+                  productName={name}
+                  categoryId={category}
+                  categories={categories}
+                  price={price}
+                  badge={badge}
+                  currentDescription={description}
+                  onGenerated={(text) => setDescription(text)}
+                  onError={(msg) => setError(msg)}
+                />
+              </div>
               <textarea
                 className="modern-textarea"
                 rows="3"
