@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { X, Plus, Image as ImageIcon, Tag, FileText, Sparkles, Check, DollarSign, Upload } from 'lucide-react';
+import { X, Plus, Image as ImageIcon, Tag, FileText, Sparkles, Check, DollarSign, Upload, Edit3, Loader2, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import AiDescriptionButton from './AiDescriptionButton';
+import { AI_TONE_OPTIONS, generateProductDescription } from '../utils/aiDescription';
 
 const SAMPLE_IMAGES = [
   { label: 'Set Porcelani', url: 'https://images.unsplash.com/photo-1614088445129-843c085e6834?auto=format&fit=crop&w=800&q=80' },
@@ -23,6 +23,11 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
   const [category, setCategory] = useState(availableCategories[0]?.id || 'kitchen');
   const [badge, setBadge] = useState('E Re');
   const [error, setError] = useState('');
+  const [activeSection, setActiveSection] = useState('details'); // 'details' | 'description'
+  const [descMode, setDescMode] = useState('manual'); // 'manual' | 'ai'
+  const [aiTone, setAiTone] = useState('professional');
+  const [aiKeywords, setAiKeywords] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
 
   React.useEffect(() => {
     if ((!category || !availableCategories.some(c => c.id === category)) && availableCategories.length > 0) {
@@ -50,15 +55,49 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
 
   if (!isOpen) return null;
 
+  const handleGenerateAi = async () => {
+    if (!name.trim()) {
+      setError('Shkruani fillimisht Emrin e Produktit te skeda "Detajet" që AI të gjenerojë përshkrimin.');
+      return;
+    }
+    setIsGenerating(true);
+    setError('');
+    try {
+      const catObj = categories.find((c) => c.id === category);
+      const res = await generateProductDescription({
+        name: name.trim(),
+        categoryName: catObj?.name || category || '',
+        price,
+        badge,
+        currentDescription: description,
+        keywords: aiKeywords,
+        tone: aiTone,
+      });
+      setDescription(res.description);
+    } catch (err) {
+      setError(err.message || 'Ndodhi një gabim gjatë gjenerimit me AI.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim() || !price || !description.trim()) {
-      setError('Ju lutem plotësoni Emrin, Çmimin dhe Përshkrimin e produktit!');
+    if (!name.trim() || !price) {
+      setActiveSection('details');
+      setError('Ju lutem plotësoni Emrin dhe Çmimin e produktit!');
+      return;
+    }
+
+    if (!description.trim()) {
+      setActiveSection('description');
+      setError('Ju lutem shkruani ose gjeneroni me AI Përshkrimin e produktit!');
       return;
     }
 
     const parsedPrice = parseFloat(price);
     if (isNaN(parsedPrice) || parsedPrice <= 0) {
+      setActiveSection('details');
       setError('Çmimi duhet të jetë një numër pozitiv.');
       return;
     }
@@ -96,6 +135,9 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
     setStock('50');
     setDescription('');
     setPhoto('');
+    setAiKeywords('');
+    setActiveSection('details');
+    setDescMode('manual');
     setError('');
     onClose();
   };
@@ -115,6 +157,74 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
           <button className="modern-modal-close" onClick={onClose} title="Mbyll">
             <X size={18} />
           </button>
+
+          {/* Section Switcher Tabs: Detajet vs Përshkrimi */}
+          <div style={{
+            display: 'flex',
+            gap: '8px',
+            marginTop: '14px',
+            background: '#f1f5f9',
+            padding: '4px',
+            borderRadius: '10px',
+          }}>
+            <button
+              type="button"
+              onClick={() => { setActiveSection('details'); setError(''); }}
+              style={{
+                flex: 1,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: '8px',
+                border: 'none',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: activeSection === 'details' ? '#ffffff' : 'transparent',
+                color: activeSection === 'details' ? '#0f172a' : '#64748b',
+                boxShadow: activeSection === 'details' ? '0 1px 4px rgba(15,23,42,0.08)' : 'none',
+                transition: 'all 0.15s',
+              }}
+            >
+              <Tag size={15} />
+              <span>Detajet e Produktit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setActiveSection('description'); setError(''); }}
+              style={{
+                flex: 1,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: '8px',
+                border: 'none',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: activeSection === 'description' ? '#ffffff' : 'transparent',
+                color: activeSection === 'description' ? '#4f46e5' : '#64748b',
+                boxShadow: activeSection === 'description' ? '0 1px 4px rgba(15,23,42,0.08)' : 'none',
+                transition: 'all 0.15s',
+              }}
+            >
+              <FileText size={15} />
+              <span>Përshkrimi</span>
+              {description.trim() && (
+                <span style={{
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: '#16a34a',
+                  display: 'inline-block',
+                }} title="Përshkrimi është plotësuar" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -126,6 +236,8 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
               </div>
             )}
 
+            {activeSection === 'details' && (
+              <>
             {/* Product Name */}
             <div className="modern-form-group">
               <label className="modern-label">
@@ -305,33 +417,190 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
                 </div>
               )}
             </div>
+              </>
+            )}
 
-            {/* Description */}
-            <div className="modern-form-group">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                <label className="modern-label" style={{ marginBottom: 0 }}>
-                  <FileText size={15} /> Përshkrimi i Artikullit *
-                </label>
-                <AiDescriptionButton
-                  productName={name}
-                  categoryId={category}
-                  categories={categories}
-                  price={price}
-                  badge={badge}
-                  currentDescription={description}
-                  onGenerated={(text) => setDescription(text)}
-                  onError={(msg) => setError(msg)}
-                />
+            {/* Description Tab: Manual or AI */}
+            {activeSection === 'description' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {/* Product summary chip */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  fontSize: '0.85rem',
+                }}>
+                  <div>
+                    <span style={{ color: '#64748b' }}>Produkti: </span>
+                    <strong style={{ color: '#0f172a' }}>{name.trim() || 'Pa emër ende'}</strong>
+                  </div>
+                  {price && (
+                    <span style={{ fontWeight: 700, color: '#ea580c' }}>€{price}</span>
+                  )}
+                </div>
+
+                {/* Mode Switcher: Write Manually vs Generate with AI */}
+                <div>
+                  <label className="modern-label" style={{ marginBottom: '8px' }}>
+                    Si dëshironi ta shkruani përshkrimin?
+                  </label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setDescMode('manual')}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '7px',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        border: descMode === 'manual' ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                        background: descMode === 'manual' ? '#f8fafc' : '#ffffff',
+                        color: descMode === 'manual' ? '#0f172a' : '#475569',
+                        fontWeight: 700,
+                        fontSize: '0.86rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Edit3 size={16} />
+                      <span>Shkruaj Manualisht</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDescMode('ai')}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '7px',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        border: descMode === 'ai' ? '2px solid #4f46e5' : '1px solid #cbd5e1',
+                        background: descMode === 'ai' ? 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)' : '#ffffff',
+                        color: descMode === 'ai' ? '#4338ca' : '#475569',
+                        fontWeight: 700,
+                        fontSize: '0.86rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Sparkles size={16} />
+                      <span>Shkruaj me AI</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* AI Controls (shown when AI mode is selected) */}
+                {descMode === 'ai' && (
+                  <div style={{
+                    background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
+                    border: '1px solid #c4b5fd',
+                    borderRadius: '12px',
+                    padding: '14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr', gap: '10px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#312e81', marginBottom: '4px' }}>
+                          Toni:
+                        </label>
+                        <select
+                          value={aiTone}
+                          onChange={(e) => setAiTone(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid #c7d2fe',
+                            background: '#fff',
+                            fontSize: '0.84rem',
+                            fontWeight: 600,
+                            color: '#0f172a',
+                          }}
+                        >
+                          {AI_TONE_OPTIONS.map((t) => (
+                            <option key={t.id} value={t.id}>{t.label}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#312e81', marginBottom: '4px' }}>
+                          Detaje / Fjalë kyçe (opsionale):
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="p.sh. çelik inox, 100% pambuk..."
+                          value={aiKeywords}
+                          onChange={(e) => setAiKeywords(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid #c7d2fe',
+                            background: '#fff',
+                            fontSize: '0.84rem',
+                            color: '#0f172a',
+                            boxSizing: 'border-box',
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleGenerateAi}
+                      disabled={isGenerating}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '7px',
+                        padding: '9px 16px',
+                        borderRadius: '9px',
+                        border: 'none',
+                        background: isGenerating ? '#94a3b8' : 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
+                        color: '#fff',
+                        fontWeight: 700,
+                        fontSize: '0.86rem',
+                        cursor: isGenerating ? 'wait' : 'pointer',
+                        boxShadow: '0 3px 10px rgba(79, 70, 229, 0.25)',
+                      }}
+                    >
+                      {isGenerating ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
+                      <span>{isGenerating ? 'Duke gjeneruar përshkrimin...' : 'Gjenero Përshkrimin me AI'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Description Textarea (always editable) */}
+                <div className="modern-form-group" style={{ marginBottom: 0 }}>
+                  <label className="modern-label">
+                    <FileText size={15} /> Përshkrimi i Artikullit *
+                  </label>
+                  <textarea
+                    className="modern-textarea"
+                    rows="5"
+                    placeholder={
+                      descMode === 'ai'
+                        ? 'Klikoni "Gjenero Përshkrimin me AI" më sipër, pastaj mund ta rishikoni ose modifikoni tekstin këtu...'
+                        : 'Shkruani manualisht materialin, veçoritë dhe specifikat e artikullit...'
+                    }
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
-              <textarea
-                className="modern-textarea"
-                rows="3"
-                placeholder="Përshkruani materialin, veçoritë dhe specifikat e artikullit..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-              />
-            </div>
+            )}
           </div>
 
           {/* Footer */}
@@ -339,10 +608,34 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
             <button type="button" className="modern-btn-cancel" onClick={onClose}>
               Anulo
             </button>
-            <button type="submit" className="modern-btn-primary">
-              <Plus size={18} />
-              <span>Shto Produktin</span>
-            </button>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              {activeSection === 'details' && (
+                <button
+                  type="button"
+                  onClick={() => { setActiveSection('description'); setError(''); }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '10px 16px',
+                    borderRadius: '10px',
+                    border: '1px solid #c7d2fe',
+                    background: '#eef2ff',
+                    color: '#4338ca',
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>Përshkrimi</span>
+                  <ArrowRight size={16} />
+                </button>
+              )}
+              <button type="submit" className="modern-btn-primary">
+                <Plus size={18} />
+                <span>Shto Produktin</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>
