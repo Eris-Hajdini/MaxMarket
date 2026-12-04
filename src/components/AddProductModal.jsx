@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { X, Plus, Image as ImageIcon, Tag, FileText, Sparkles, Check, DollarSign, Upload, Edit3, Loader2, ArrowRight } from 'lucide-react';
+import { X, Plus, Image as ImageIcon, Tag, FileText, Sparkles, Check, DollarSign, Upload, Edit3, Loader2, ArrowRight, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AI_TONE_OPTIONS, generateProductDescription } from '../utils/aiDescription';
 
@@ -189,7 +189,7 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
               }}
             >
               <Tag size={15} />
-              <span>Detajet e Produktit</span>
+              <span>1. Detajet e Produktit</span>
             </button>
             <button
               type="button"
@@ -213,7 +213,7 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
               }}
             >
               <FileText size={15} />
-              <span>Përshkrimi</span>
+              <span>2. Përshkrimi</span>
               {description.trim() && (
                 <span style={{
                   width: '8px',
@@ -605,36 +605,43 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
 
           {/* Footer */}
           <div className="modern-modal-footer">
-            <button type="button" className="modern-btn-cancel" onClick={onClose}>
-              Anulo
-            </button>
+            {activeSection === 'details' ? (
+              <button type="button" className="modern-btn-cancel" onClick={onClose}>
+                Anulo
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="modern-btn-cancel"
+                onClick={() => { setActiveSection('details'); setError(''); }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <ArrowLeft size={16} />
+                <span>Kthehu te Detajet</span>
+              </button>
+            )}
+
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              {activeSection === 'details' && (
+              {activeSection === 'details' ? (
                 <button
                   type="button"
+                  className="modern-btn-primary"
                   onClick={() => { setActiveSection('description'); setError(''); }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '10px 16px',
-                    borderRadius: '10px',
-                    border: '1px solid #c7d2fe',
-                    background: '#eef2ff',
-                    color: '#4338ca',
-                    fontWeight: 700,
-                    fontSize: '0.88rem',
-                    cursor: 'pointer',
-                  }}
                 >
-                  <span>Përshkrimi</span>
-                  <ArrowRight size={16} />
+                  <span>Vazhdo te Përshkrimi</span>
+                  <ArrowRight size={17} />
                 </button>
+              ) : (
+                <>
+                  <button type="button" className="modern-btn-cancel" onClick={onClose}>
+                    Anulo
+                  </button>
+                  <button type="submit" className="modern-btn-primary">
+                    <Plus size={18} />
+                    <span>Shto Produktin</span>
+                  </button>
+                </>
               )}
-              <button type="submit" className="modern-btn-primary">
-                <Plus size={18} />
-                <span>Shto Produktin</span>
-              </button>
             </div>
           </div>
         </form>
