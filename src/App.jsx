@@ -707,9 +707,6 @@ function App() {
                     }}
                   />
                 </div>
-
-                {/* Trust Features Strip */}
-                <TrustFeaturesStrip />
               </div>
             ) : (
               /* ── DEDICATED PRODUCTS PAGE VIEW (ALL PRODUCTS & CATEGORY FILTERING) ── */
