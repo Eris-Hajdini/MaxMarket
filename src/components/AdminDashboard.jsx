@@ -29,7 +29,6 @@ import {
 } from 'lucide-react';
 import DiscountModal from './DiscountModal';
 import CleanHero from './CleanHero';
-import AiProductStudio from './AiProductStudio';
 import '../admin.css';
 
 const TRANSPORT_COMPANIES = [
@@ -64,7 +63,6 @@ export default function AdminDashboard({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedTimeframe, setSelectedTimeframe] = useState('30D');
   const [selectedOrderForAction, setSelectedOrderForAction] = useState(null);
-  const [showAiStudio, setShowAiStudio] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [dateRange, setDateRange] = useState('Oct 1 – Oct 31, 2026');
   const [showDateDropdown, setShowDateDropdown] = useState(false);
@@ -1135,21 +1133,6 @@ export default function AdminDashboard({
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <button
-                    className="admin-return-dashboard-btn"
-                    onClick={() => setShowAiStudio(prev => !prev)}
-                    style={{
-                      padding: '9px 18px',
-                      fontSize: '0.92rem',
-                      background: showAiStudio ? '#4f46e5' : 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
-                      color: '#ffffff',
-                      border: 'none',
-                      boxShadow: '0 3px 10px rgba(79, 70, 229, 0.25)'
-                    }}
-                  >
-                    <Sparkles size={17} />
-                    <span>{showAiStudio ? 'Mbyll AI Përshkrime' : 'AI Përshkrime ✨'}</span>
-                  </button>
                   {onOpenProductSelector && (
                     <button
                       className="admin-return-dashboard-btn"
@@ -1170,15 +1153,6 @@ export default function AdminDashboard({
                   </button>
                 </div>
               </div>
-
-              {showAiStudio && (
-                <AiProductStudio
-                  products={products}
-                  categories={categories}
-                  onSaveProduct={onSaveProduct}
-                  onClose={() => setShowAiStudio(false)}
-                />
-              )}
 
               {/* Filters */}
               <div style={{ display: 'flex', gap: '12px', margin: '20px 0', flexWrap: 'wrap' }}>
