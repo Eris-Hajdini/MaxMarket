@@ -24,7 +24,7 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
   const [badge, setBadge] = useState('E Re');
   const [error, setError] = useState('');
   const [activeSection, setActiveSection] = useState('details'); // 'details' | 'description'
-  const [descMode, setDescMode] = useState('manual'); // 'manual' | 'ai'
+  const [descMode, setDescMode] = useState(null); // null | 'manual' | 'ai'
   const [aiTone, setAiTone] = useState('professional');
   const [aiKeywords, setAiKeywords] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -137,7 +137,7 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
     setPhoto('');
     setAiKeywords('');
     setActiveSection('details');
-    setDescMode('manual');
+    setDescMode(null);
     setError('');
     onClose();
   };
@@ -446,52 +446,66 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
 
                 {/* Mode Switcher: Write Manually vs Generate with AI */}
                 <div>
-                  <label className="modern-label" style={{ marginBottom: '8px' }}>
-                    Si dëshironi ta shkruani përshkrimin?
+                  <label className="modern-label" style={{ marginBottom: '10px' }}>
+                    Zgjidhni mënyrën e shkrimit të përshkrimit:
                   </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <button
                       type="button"
-                      onClick={() => setDescMode('manual')}
+                      onClick={() => { setDescMode('manual'); setError(''); }}
                       style={{
                         display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '7px',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
+                        gap: '6px',
+                        padding: descMode === null ? '22px 14px' : '12px 14px',
+                        borderRadius: '12px',
                         border: descMode === 'manual' ? '2px solid #0f172a' : '1px solid #cbd5e1',
                         background: descMode === 'manual' ? '#f8fafc' : '#ffffff',
-                        color: descMode === 'manual' ? '#0f172a' : '#475569',
+                        color: descMode === 'manual' ? '#0f172a' : '#334155',
                         fontWeight: 700,
-                        fontSize: '0.86rem',
+                        fontSize: '0.9rem',
                         cursor: 'pointer',
+                        transition: 'all 0.15s',
                       }}
                     >
-                      <Edit3 size={16} />
+                      <Edit3 size={descMode === null ? 24 : 18} />
                       <span>Shkruaj Manualisht</span>
+                      {descMode === null && (
+                        <span style={{ fontSize: '0.76rem', fontWeight: 500, color: '#64748b' }}>
+                          Shkruani vetë përshkrimin
+                        </span>
+                      )}
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setDescMode('ai')}
+                      onClick={() => { setDescMode('ai'); setError(''); }}
                       style={{
                         display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '7px',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: descMode === 'ai' ? '2px solid #4f46e5' : '1px solid #cbd5e1',
-                        background: descMode === 'ai' ? 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)' : '#ffffff',
-                        color: descMode === 'ai' ? '#4338ca' : '#475569',
+                        gap: '6px',
+                        padding: descMode === null ? '22px 14px' : '12px 14px',
+                        borderRadius: '12px',
+                        border: descMode === 'ai' ? '2px solid #4f46e5' : '1px solid #c7d2fe',
+                        background: descMode === 'ai' ? 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)' : '#faf5ff',
+                        color: '#4338ca',
                         fontWeight: 700,
-                        fontSize: '0.86rem',
+                        fontSize: '0.9rem',
                         cursor: 'pointer',
+                        transition: 'all 0.15s',
                       }}
                     >
-                      <Sparkles size={16} />
+                      <Sparkles size={descMode === null ? 24 : 18} />
                       <span>Shkruaj me AI</span>
+                      {descMode === null && (
+                        <span style={{ fontSize: '0.76rem', fontWeight: 500, color: '#6366f1' }}>
+                          Gjenero automatikisht me AI
+                        </span>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -581,24 +595,26 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
                   </div>
                 )}
 
-                {/* Description Textarea (always editable) */}
-                <div className="modern-form-group" style={{ marginBottom: 0 }}>
-                  <label className="modern-label">
-                    <FileText size={15} /> Përshkrimi i Artikullit *
-                  </label>
-                  <textarea
-                    className="modern-textarea"
-                    rows="5"
-                    placeholder={
-                      descMode === 'ai'
-                        ? 'Klikoni "Gjenero Përshkrimin me AI" më sipër, pastaj mund ta rishikoni ose modifikoni tekstin këtu...'
-                        : 'Shkruani manualisht materialin, veçoritë dhe specifikat e artikullit...'
-                    }
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    required
-                  />
-                </div>
+                {/* Description Textarea (shown after user picks Manual or AI) */}
+                {descMode !== null && (
+                  <div className="modern-form-group" style={{ marginBottom: 0 }}>
+                    <label className="modern-label">
+                      <FileText size={15} /> Përshkrimi i Artikullit *
+                    </label>
+                    <textarea
+                      className="modern-textarea"
+                      rows="5"
+                      placeholder={
+                        descMode === 'ai'
+                          ? 'Klikoni "Gjenero Përshkrimin me AI" më sipër, pastaj mund ta rishikoni ose modifikoni tekstin këtu...'
+                          : 'Shkruani manualisht materialin, veçoritë dhe specifikat e artikullit...'
+                      }
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      required
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
