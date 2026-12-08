@@ -129,23 +129,23 @@ export default function Navbar({
             <button
               className={`mz-nav-link ${currentPage === 'home' ? 'active' : ''}`}
               onClick={handleScrollToCategories}
-              title="Categories"
+              title="Kategoritë"
             >
-              Categories
+              Kategoritë
             </button>
             <button
               className={`mz-nav-link ${currentPage === 'products' ? 'active' : ''}`}
               onClick={handleGoToProducts}
-              title="Products"
+              title="Produktet"
             >
-              Products
+              Produktet
             </button>
             <button
               className="mz-nav-link"
               onClick={handleScrollToContact}
-              title="Contact"
+              title="Kontakti"
             >
-              Contact
+              Kontakti
             </button>
           </nav>
 
@@ -189,7 +189,7 @@ export default function Navbar({
                   <div className="mz-user-email">{currentUser.email}</div>
                   <hr style={{ margin: '8px 0', border: 'none', borderTop: '1px solid #f1f1f1' }} />
                   <button className="mz-user-menu-btn" onClick={() => { setUserMenuOpen(false); onLogout && onLogout(); }}>
-                    <LogOut size={14} /> Dil (Logout)
+                    <LogOut size={14} /> Dil
                   </button>
                 </div>
               )}
@@ -213,15 +213,15 @@ export default function Navbar({
       {/* ── Mobile menu drawer ── */}
       {mobileMenuOpen && (
         <div className="mz-mobile-menu">
-          <button className="mz-catlink" onClick={handleLogoClick}>Home (Upfront)</button>
-          <button className="mz-catlink" onClick={handleScrollToCategories}>Categories</button>
-          <button className="mz-catlink" onClick={handleGoToProducts}>Products</button>
-          <button className="mz-catlink" onClick={handleScrollToContact}>Contact</button>
+          <button className="mz-catlink" onClick={handleLogoClick}>Kreu</button>
+          <button className="mz-catlink" onClick={handleScrollToCategories}>Kategoritë</button>
+          <button className="mz-catlink" onClick={handleGoToProducts}>Produktet</button>
+          <button className="mz-catlink" onClick={handleScrollToContact}>Kontakti</button>
           <hr style={{ margin: '8px 16px', border: 'none', borderTop: '1px solid #f1f1f1' }} />
           {!currentUser ? (
             <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenAuth && onOpenAuth(); }}>Hyr / Regjistrohu</button>
           ) : (
-            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onLogout && onLogout(); }}>Dil (Logout)</button>
+            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onLogout && onLogout(); }}>Dil</button>
           )}
         </div>
       )}

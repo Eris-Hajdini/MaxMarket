@@ -396,7 +396,7 @@ export default function AdminDashboard({
           >
             <div className="nav-item-left">
               <ShoppingCart size={19} />
-              <span>Orders</span>
+              <span>Porositë</span>
             </div>
             <span className="nav-badge-pill">{orders.length}</span>
           </button>
@@ -407,7 +407,7 @@ export default function AdminDashboard({
           >
             <div className="nav-item-left">
               <Package size={19} />
-              <span>Products</span>
+              <span>Produktet</span>
             </div>
           </button>
 
@@ -417,7 +417,7 @@ export default function AdminDashboard({
           >
             <div className="nav-item-left">
               <LayoutGrid size={19} />
-              <span>Categories</span>
+              <span>Kategoritë</span>
             </div>
           </button>
 
@@ -469,7 +469,7 @@ export default function AdminDashboard({
           <button className="admin-nav-item logout-nav-item" onClick={onLogout}>
             <div className="nav-item-left">
               <LogOut size={18} />
-              <span>Logout</span>
+              <span>Dil</span>
             </div>
           </button>
         </div>
@@ -578,7 +578,7 @@ export default function AdminDashboard({
                       <Package size={24} />
                     </div>
                     <div className="stat-card-info">
-                      <span className="stat-label">Orders</span>
+                      <span className="stat-label">Porositë</span>
                       <h3 className="stat-value">{totalOrdersCount}</h3>
                       <span className="stat-trend" style={{ color: totalOrdersCount > 0 ? '#16a34a' : '#64748b' }}>
                         <TrendingUp size={13} /> {totalOrdersCount > 0 ? `+${totalOrdersCount} të reja` : '0 të reja'}
@@ -603,7 +603,7 @@ export default function AdminDashboard({
                       <Boxes size={24} />
                     </div>
                     <div className="stat-card-info">
-                      <span className="stat-label">Products</span>
+                      <span className="stat-label">Produktet</span>
                       <h3 className="stat-value">{totalProductsCount}</h3>
                       <span className="stat-trend" style={{ color: '#16a34a' }}>
                         <TrendingUp size={13} /> Aktive në dyqan
@@ -827,7 +827,7 @@ export default function AdminDashboard({
                           <th>Customer</th>
                           <th>Date</th>
                           <th>Status</th>
-                          <th>Total</th>
+                          <th>Totali</th>
                           <th></th>
                         </tr>
                       </thead>

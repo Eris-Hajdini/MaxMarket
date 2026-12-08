@@ -620,7 +620,7 @@ function App() {
                       fontWeight: '600'
                     }}
                   >
-                    Dil (Logout)
+                    Dil
                   </button>
                 </div>
               </div>
@@ -827,7 +827,7 @@ function App() {
                         title="Shiko të gjitha produktet dhe zgjidh për editim"
                       >
                         <Edit3 size={18} />
-                        <span>Edit</span>
+                        <span>Edito</span>
                       </button>
                     </div>
                   )}
