@@ -83,32 +83,28 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
         </button>
 
         {isSuccess ? (
-          <div className="checkout-success-box">
+          <div
+            className="checkout-success-box"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              minHeight: '340px',
+              padding: '36px 24px',
+            }}
+          >
             <div className="success-anim-icon">
               <CheckCircle size={64} color="#2b8a3e" />
             </div>
             <h2>Porosia u Konfirmua me Sukses!</h2>
             <p className="order-code-badge">Numri i Porosisë: <strong>{createdOrder?.orderId}</strong></p>
-            <p className="success-sub">
+            <p className="success-sub" style={{ maxWidth: '460px', margin: '10px auto 24px' }}>
               Faleminderit <strong>{name} {surname}</strong>! Porosia juaj u regjistrua me sukses dhe është ruajtur në llogarinë tuaj.
             </p>
 
-            <div className="success-details-summary">
-              <div className="summary-line">
-                <span>📍 Adresa e dorëzimit:</span>
-                <strong>{address}, {city}</strong>
-              </div>
-              <div className="summary-line">
-                <span>📞 Numri kontaktues:</span>
-                <strong>{phone}</strong>
-              </div>
-              <div className="summary-line">
-                <span>💵 Totali për pagesë:</span>
-                <strong>€{total.toFixed(2)}</strong>
-              </div>
-            </div>
-
-            <div className="success-actions-row">
+            <div className="success-actions-row" style={{ justifyContent: 'center' }}>
               <button className="view-my-order-btn" onClick={handleGoToMyOrders}>
                 <Package size={17} />
                 <span>Shiko tek Porositë e Mia</span>
@@ -191,14 +187,6 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                       <option value="Gjilan">Gjilan</option>
                       <option value="Mitrovicë">Mitrovicë</option>
                       <option value="Tjetër">Qytet tjetër</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group">
-                    <label>Mënyra e Pagesës</label>
-                    <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                      <option value="cod">Para në dorë (Cash on Delivery)</option>
-                      <option value="card">Kartelë Bankare në Dorëzim</option>
                     </select>
                   </div>
                 </div>
