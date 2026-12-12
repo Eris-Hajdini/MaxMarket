@@ -202,15 +202,38 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                   />
                 </div>
 
-                <button type="submit" className="confirm-order-submit-btn">
+                <button
+                  type="submit"
+                  className="confirm-order-submit-btn"
+                  style={{
+                    background: '#111827',
+                    color: '#ffffff',
+                    borderRadius: '10px',
+                    padding: '14px 20px',
+                    fontSize: '0.96rem',
+                    fontWeight: 700,
+                    boxShadow: '0 4px 12px rgba(17, 24, 39, 0.15)',
+                    marginTop: '4px',
+                  }}
+                >
                   <span>Konfirmo Porosinë (€{total.toFixed(2)})</span>
                   <ArrowRight size={18} />
                 </button>
               </form>
 
               {/* Mini Cart Summary Side */}
-              <div className="checkout-summary-side">
-                <h4>Përmbledhja ({cart.reduce((s, i) => s + i.quantity, 0)} artikuj)</h4>
+              <div
+                className="checkout-summary-side"
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '14px',
+                  padding: '20px',
+                }}
+              >
+                <h4 style={{ margin: '0 0 14px', fontSize: '1rem', fontWeight: 700, color: '#0f172a', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0' }}>
+                  Përmbledhja ({cart.reduce((s, i) => s + i.quantity, 0)} artikuj)
+                </h4>
                 <div className="mini-cart-list">
                   {cart.map((item) => (
                     <div key={item.id} className="mini-item">
