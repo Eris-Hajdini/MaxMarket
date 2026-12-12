@@ -4,11 +4,13 @@ import { ArrowRight, Sparkles, ChevronLeft, ChevronRight, Flame } from 'lucide-r
 export default function CleanHero({
   onShopNow,
   onViewOffers,
-  settings = {},
-  products = [],
+  settings: rawSettings = {},
+  products: rawProducts = [],
   onQuickView,
   currentUser = null,
 }) {
+  const settings = rawSettings || {};
+  const products = Array.isArray(rawProducts) ? rawProducts : [];
   const carouselRef = useRef(null);
 
   const heroBadge = settings.heroBadge !== undefined ? settings.heroBadge : 'Koleksioni i Ri 2026 • MixZone';
