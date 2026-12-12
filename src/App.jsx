@@ -680,6 +680,9 @@ function App() {
                 {/* Clean Hero Section */}
                 <CleanHero 
                   settings={siteSettings}
+                  products={products}
+                  currentUser={currentUser}
+                  onQuickView={(p) => setQuickViewProduct(p)}
                   onShopNow={() => {
                     setActiveCategory('all');
                     setSearchQuery('');
