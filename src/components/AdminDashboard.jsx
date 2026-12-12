@@ -137,6 +137,7 @@ export default function AdminDashboard({
   const [stockAdjustMode, setStockAdjustMode] = useState('add'); // 'add' or 'set'
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryFilter, setInventoryFilter] = useState('all'); // 'all', 'in_stock', 'low_stock', 'out_of_stock'
+  const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('all');
 
   const handleQuickStockStep = (productId, delta) => {
     const prod = products.find(p => String(p.id) === String(productId));
@@ -1575,15 +1576,19 @@ export default function AdminDashboard({
 
           {/* TAB 7: INVENTORY (Real stock tracking & management) */}
           {activeTab === 'inventory' && (() => {
-            const totalStockUnits = products.reduce((sum, p) => sum + (typeof p.stock === 'number' ? p.stock : 35), 0);
-            const inStockCount = products.filter(p => (typeof p.stock === 'number' ? p.stock : 35) > 10).length;
-            const lowStockCount = products.filter(p => {
+            const categoryProducts = inventoryCategoryFilter === 'all'
+              ? products
+              : products.filter(p => p.category === inventoryCategoryFilter);
+
+            const totalStockUnits = categoryProducts.reduce((sum, p) => sum + (typeof p.stock === 'number' ? p.stock : 35), 0);
+            const inStockCount = categoryProducts.filter(p => (typeof p.stock === 'number' ? p.stock : 35) > 10).length;
+            const lowStockCount = categoryProducts.filter(p => {
               const s = typeof p.stock === 'number' ? p.stock : 35;
               return s > 0 && s <= 10;
             }).length;
-            const outStockCount = products.filter(p => (typeof p.stock === 'number' ? p.stock : 35) === 0).length;
+            const outStockCount = categoryProducts.filter(p => (typeof p.stock === 'number' ? p.stock : 35) === 0).length;
 
-            const filteredInventory = products
+            const filteredInventory = categoryProducts
               .filter(p => !inventorySearch || p.name.toLowerCase().includes(inventorySearch.toLowerCase()) || p.category.toLowerCase().includes(inventorySearch.toLowerCase()))
               .filter(p => {
                 const s = typeof p.stock === 'number' ? p.stock : 35;
@@ -1627,6 +1632,30 @@ export default function AdminDashboard({
                   </div>
                 </div>
 
+                {/* Category Filter Buttons */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                  <button
+                    className={`status-filter-tab ${inventoryCategoryFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => setInventoryCategoryFilter('all')}
+                  >
+                    Të Gjitha Kategoritë ({products.length})
+                  </button>
+                  {categories
+                    .filter(c => c.id !== 'all' && c.id !== 'offers')
+                    .map(cat => {
+                      const count = products.filter(p => p.category === cat.id).length;
+                      return (
+                        <button
+                          key={cat.id}
+                          className={`status-filter-tab ${inventoryCategoryFilter === cat.id ? 'active' : ''}`}
+                          onClick={() => setInventoryCategoryFilter(cat.id)}
+                        >
+                          {cat.name} ({count})
+                        </button>
+                      );
+                    })}
+                </div>
+
                 {/* Search & Status Filters */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: '18px' }}>
                   <div className="admin-search-box" style={{ maxWidth: '320px', background: '#ffffff', border: '1px solid #cbd5e1' }}>
@@ -1643,7 +1672,7 @@ export default function AdminDashboard({
                       className={`status-filter-tab ${inventoryFilter === 'all' ? 'active' : ''}`}
                       onClick={() => setInventoryFilter('all')}
                     >
-                      Të Gjitha ({products.length})
+                      Të Gjitha ({categoryProducts.length})
                     </button>
                     <button
                       className={`status-filter-tab ${inventoryFilter === 'in_stock' ? 'active' : ''}`}
