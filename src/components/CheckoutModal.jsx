@@ -117,9 +117,6 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
         ) : (
           <div className="checkout-form-container">
             <div className="checkout-header">
-              <div className="checkout-pill">
-                <Truck size={15} /> Dërgesë në Kosovë & Rajon
-              </div>
               <h2>Përfundo Porosinë</h2>
               <p>Plotësoni të dhënat e sakta për dërgimin e pakos tek ju.</p>
             </div>
