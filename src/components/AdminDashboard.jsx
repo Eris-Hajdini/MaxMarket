@@ -88,8 +88,7 @@ export default function AdminDashboard({
     contactEmail: siteSettings?.contactEmail !== undefined ? siteSettings.contactEmail : 'info@mixzone-ks.com',
     contactAddress: siteSettings?.contactAddress !== undefined ? siteSettings.contactAddress : 'Prishtinë, Kosovë',
     contactHours: siteSettings?.contactHours !== undefined ? siteSettings.contactHours : 'E Hënë – E Shtunë: 08:00 – 20:00',
-    contactBrandDesc: siteSettings?.contactBrandDesc !== undefined ? siteSettings.contactBrandDesc : 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.',
-    featuredProductIds: Array.isArray(siteSettings?.featuredProductIds) ? siteSettings.featuredProductIds : []
+    contactBrandDesc: siteSettings?.contactBrandDesc !== undefined ? siteSettings.contactBrandDesc : 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.'
   }));
 
   const [editingSavedToast, setEditingSavedToast] = useState(false);
@@ -2433,99 +2432,9 @@ export default function AdminDashboard({
                       <span>{editingForm.topbarText || 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta'}</span>
                     </div>
 
-                {/* ── SEKSIONI: PRODUKTET MË TË SHITURA (KARUSELI POSHTË HEADER-IT) ── */}
-                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-                    <div>
-                      <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
-                        🔥 Produktet më të shitura (Karuseli poshtë Header-it)
-                      </h3>
-                      <p style={{ margin: 0, color: '#64748b', fontSize: '0.85rem' }}>
-                        Zgjidhni cilat produkte të shfaqen në karuselin poshtë header-it. Nëse nuk zgjidhni asnjë, shfaqen automatikisht më të shiturat.
-                      </p>
-                    </div>
-                    {(editingForm.featuredProductIds?.length || 0) > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setEditingForm(prev => ({ ...prev, featuredProductIds: [] }))}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid #cbd5e1',
-                          background: '#ffffff',
-                          color: '#475569',
-                          fontSize: '0.8rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Pastro përzgjedhjen ({editingForm.featuredProductIds.length})
-                      </button>
-                    )}
-                  </div>
-
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
-                    gap: '10px',
-                    maxHeight: '260px',
-                    overflowY: 'auto',
-                    padding: '4px',
-                  }}>
-                    {products.map((p) => {
-                      const selectedIds = Array.isArray(editingForm.featuredProductIds) ? editingForm.featuredProductIds : [];
-                      const isSelected = selectedIds.some((id) => String(id) === String(p.id));
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => {
-                            setEditingForm((prev) => {
-                              const curr = Array.isArray(prev.featuredProductIds) ? prev.featuredProductIds : [];
-                              const exists = curr.some((id) => String(id) === String(p.id));
-                              return {
-                                ...prev,
-                                featuredProductIds: exists
-                                  ? curr.filter((id) => String(id) !== String(p.id))
-                                  : [...curr, p.id],
-                              };
-                            });
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '8px 10px',
-                            borderRadius: '10px',
-                            border: isSelected ? '2px solid #ea580c' : '1px solid #e2e8f0',
-                            background: isSelected ? '#fff7ed' : '#ffffff',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                          }}
-                        >
-                          <img
-                            src={p.image}
-                            alt={p.name}
-                            style={{ width: '38px', height: '38px', borderRadius: '7px', objectFit: 'cover', flexShrink: 0 }}
-                          />
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {p.name}
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                              €{Number(p.price || 0).toFixed(2)} {isSelected ? '• ✓ Zgjedhur' : ''}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Live Hero Component Render with current editing values */}
+                    {/* Live Hero Component Render with current editing values */}
                     <CleanHero 
                       settings={editingForm}
-                      products={products}
                       onShopNow={() => {}}
                       onViewOffers={() => {}}
                     />

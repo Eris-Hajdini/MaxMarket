@@ -1,39 +1,26 @@
-import React, { useRef } from 'react';
-import { ArrowRight, Sparkles, ChevronLeft, ChevronRight, Flame } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 
-export default function CleanHero({
-  onShopNow,
-  onViewOffers,
-  settings = {},
-  products = [],
-  onQuickView,
-  currentUser = null,
-}) {
-  const carouselRef = useRef(null);
-
+export default function CleanHero({ onShopNow, onViewOffers, settings = {} }) {
   const heroBadge = settings.heroBadge !== undefined ? settings.heroBadge : 'Koleksioni i Ri 2026 • MixZone';
   const heroTitle = settings.heroTitle !== undefined ? settings.heroTitle : 'Gjithçka thelbësore\npër një shtëpi';
   const heroHighlight = settings.heroHighlight !== undefined ? settings.heroHighlight : 'me stil';
   const heroSubtitle = settings.heroSubtitle !== undefined ? settings.heroSubtitle : 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.';
   const heroBtn1 = settings.heroBtn1 !== undefined ? settings.heroBtn1 : 'Eksploro koleksionin';
   const heroBtn2 = settings.heroBtn2 !== undefined ? settings.heroBtn2 : 'Shiko ofertat';
+  const heroImage = settings.heroImage || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85';
 
-  // Pick admin-selected featured products if set, otherwise top-selling products
-  const featuredIds = Array.isArray(settings.featuredProductIds) ? settings.featuredProductIds : [];
-  const carouselProducts = featuredIds.length > 0
-    ? featuredIds
-        .map((id) => products.find((p) => String(p.id) === String(id)))
-        .filter(Boolean)
-    : [...products]
-        .sort((a, b) => (b.reviews || 0) - (a.reviews || 0))
-        .slice(0, 6);
+  // Floating tags on top-left and bottom-right of the hero photo
+  // If user clears the text (empty string), remove the badge completely!
+  const badgeTopTitle = settings.badgeTopTitle !== undefined ? settings.badgeTopTitle : 'Dizajn Modern';
+  const badgeTopSubtitle = settings.badgeTopSubtitle !== undefined ? settings.badgeTopSubtitle : 'Elegancë & komoditet';
+  const badgeTopEmoji = settings.badgeTopEmoji !== undefined ? settings.badgeTopEmoji : '✨';
+  const hasTopBadge = Boolean(badgeTopTitle && badgeTopTitle.trim());
 
-  const scrollCarousel = (direction) => {
-    if (!carouselRef.current) return;
-    const amount = direction === 'left' ? -240 : 240;
-    carouselRef.current.scrollBy({ left: amount, behavior: 'smooth' });
-  };
-
+  const badgeBottomTitle = settings.badgeBottomTitle !== undefined ? settings.badgeBottomTitle : '4.9 / 5 Vlerësim';
+  const badgeBottomSubtitle = settings.badgeBottomSubtitle !== undefined ? settings.badgeBottomSubtitle : 'Nga blerësit tanë';
+  const badgeBottomEmoji = settings.badgeBottomEmoji !== undefined ? settings.badgeBottomEmoji : '⭐️';
+  const hasBottomBadge = Boolean(badgeBottomTitle && badgeBottomTitle.trim());
   return (
     <section className="mz-hero">
       <div className="mz-hero-inner">
@@ -72,149 +59,37 @@ export default function CleanHero({
           </div>
         </div>
 
-        {/* Right Column: Swipeable Top Sales Products Carousel */}
-        <div className="mz-hero-right" style={{ minWidth: 0, width: '100%' }}>
-          <div style={{
-            width: '100%',
-            background: '#ffffff',
-            border: '1px solid #e5e7eb',
-            borderRadius: '14px',
-            padding: '14px 16px',
-          }}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '12px',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '0.92rem', color: '#111827' }}>
-                <Flame size={16} color="#ea580c" />
-                <span>Produktet më të shitura</span>
-              </div>
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <button
-                  type="button"
-                  onClick={() => scrollCarousel('left')}
-                  aria-label="Majtas"
-                  style={{
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '8px',
-                    border: '1px solid #e5e7eb',
-                    background: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: '#111827',
-                  }}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollCarousel('right')}
-                  aria-label="Djathtas"
-                  style={{
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '8px',
-                    border: '1px solid #e5e7eb',
-                    background: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: '#111827',
-                  }}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
+        {/* Right Column: Clean Framed Photo */}
+        <div className="mz-hero-right">
+          <div className="mz-hero-image-stage">
+            <div className="mz-image-frame">
+              <img
+                src={heroImage}
+                alt="Ambient modern dhe komod për shtëpi me stil"
+                className="mz-hero-img"
+                loading="eager"
+              />
             </div>
 
-            {carouselProducts.length === 0 ? (
-              <div style={{ padding: '32px 12px', textAlign: 'center', color: '#6b7280', fontSize: '0.88rem' }}>
-                Nuk ka produkte të zgjedhura ende.
+            {/* 2D Floating Badge 1 (Top Left) - Rendered only if title is provided */}
+            {hasTopBadge && (
+              <div className="mz-floating-tag tag-top">
+                {badgeTopEmoji && <span className="floating-tag-emoji">{badgeTopEmoji}</span>}
+                <div className="floating-tag-text">
+                  <strong>{badgeTopTitle}</strong>
+                  {badgeTopSubtitle && <small>{badgeTopSubtitle}</small>}
+                </div>
               </div>
-            ) : (
-              <div
-                ref={carouselRef}
-                style={{
-                  display: 'flex',
-                  gap: '12px',
-                  overflowX: 'auto',
-                  scrollSnapType: 'x mandatory',
-                  paddingBottom: '4px',
-                  scrollbarWidth: 'thin',
-                }}
-              >
-                {carouselProducts.map((product) => {
-                  const showDiscount = Boolean(currentUser && product.oldPrice && product.oldPrice > product.price);
-                  return (
-                    <div
-                      key={product.id}
-                      onClick={() => onQuickView && onQuickView(product)}
-                      style={{
-                        flex: '0 0 170px',
-                        scrollSnapAlign: 'start',
-                        border: '1px solid #e5e7eb',
-                        borderRadius: '10px',
-                        overflow: 'hidden',
-                        background: '#ffffff',
-                        cursor: onQuickView ? 'pointer' : 'default',
-                        transition: 'border-color 0.15s',
-                      }}
-                    >
-                      <div style={{ position: 'relative', aspectRatio: '4/3', background: '#f3f4f6' }}>
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                          loading="lazy"
-                        />
-                        {showDiscount && (
-                          <span style={{
-                            position: 'absolute',
-                            top: '6px',
-                            left: '6px',
-                            background: '#ea580c',
-                            color: '#ffffff',
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            padding: '2px 6px',
-                            borderRadius: '6px',
-                          }}>
-                            Zbritje
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ padding: '8px 10px' }}>
-                        <div style={{
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          color: '#111827',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          marginBottom: '4px',
-                        }}>
-                          {product.name}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#111827' }}>
-                            €{Number(product.price || 0).toFixed(2)}
-                          </span>
-                          {showDiscount && (
-                            <span style={{ fontSize: '0.75rem', color: '#9ca3af', textDecoration: 'line-through' }}>
-                              €{Number(product.oldPrice).toFixed(2)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+            )}
+
+            {/* 2D Floating Badge 2 (Bottom Right) - Rendered only if title is provided */}
+            {hasBottomBadge && (
+              <div className="mz-floating-tag tag-bottom">
+                {badgeBottomEmoji && <span className="floating-tag-emoji">{badgeBottomEmoji}</span>}
+                <div className="floating-tag-text">
+                  <strong>{badgeBottomTitle}</strong>
+                  {badgeBottomSubtitle && <small>{badgeBottomSubtitle}</small>}
+                </div>
               </div>
             )}
           </div>
