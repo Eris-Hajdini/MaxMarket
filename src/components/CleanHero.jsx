@@ -1,8 +1,10 @@
 import React from 'react';
 import { ArrowRight, Truck, ShieldCheck, Headphones } from 'lucide-react';
 
-export default function CleanHero({ onShopNow, settings: rawSettings = {} }) {
+export default function CleanHero({ onShopNow, settings: rawSettings = {}, products: rawProducts = [] }) {
   const settings = rawSettings || {};
+  const products = Array.isArray(rawProducts) ? rawProducts : [];
+  const heroPhoto = settings.heroImage || products[0]?.image || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85';
 
   const heroTitle = settings.heroTitle !== undefined
     ? settings.heroTitle
@@ -49,7 +51,7 @@ export default function CleanHero({ onShopNow, settings: rawSettings = {} }) {
           <div className="mz-hero-slider-wrap">
             <div className="mz-hero-slider-stage mz-hero-slider-frameless">
               <img
-                src="/hero/photo1.png"
+                src={heroPhoto}
                 alt="MixZone produkte shtëpiake"
                 className="mz-hero-slide-img mz-hero-product-only is-active"
                 loading="eager"
