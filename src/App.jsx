@@ -675,9 +675,9 @@ function App() {
 
           <main>
             {storePage === 'home' ? (
-              /* ── HOME PAGE VIEW: HERO & CATEGORIES ONLY (NO PRODUCTS) ── */
+              /* ── HOME PAGE VIEW: HERO, CATEGORIES, BEST SELLERS, OFFERS, NEW ARRIVALS & WHY MIXZONE ── */
               <div className="mz-home-view">
-                {/* Clean Hero Section */}
+                {/* Clean Hero Section with 3-Photo Auto-Slider & Benefits */}
                 <CleanHero 
                   settings={siteSettings}
                   onShopNow={() => {
@@ -686,15 +686,9 @@ function App() {
                     setStorePage('products');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  onViewOffers={() => {
-                    setActiveCategory('offers');
-                    setSearchQuery('');
-                    setStorePage('products');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
                 />
 
-                {/* Categories Section */}
+                {/* Popular Categories Section */}
                 <div id="categories-section">
                   <CategoryCardsStrip 
                     activeCategory={activeCategory}
@@ -707,6 +701,158 @@ function App() {
                     }}
                   />
                 </div>
+
+                {/* Best-Selling Products */}
+                {productsList.length > 0 && (
+                  <section className="mz-home-section">
+                    <div className="mz-section-header">
+                      <div>
+                        <h2 className="mz-section-title">Produktet më të shitura</h2>
+                        <p className="mz-section-sub">Zgjedhjet më të preferuara nga klientët tanë</p>
+                      </div>
+                      <button
+                        className="mz-cats-viewall"
+                        onClick={() => {
+                          setActiveCategory('all');
+                          setSearchQuery('');
+                          setStorePage('products');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        Shiko të gjitha →
+                      </button>
+                    </div>
+                    <div className="mz-home-products-grid">
+                      {[...productsList]
+                        .sort((a, b) => (b.reviews || 0) - (a.reviews || 0))
+                        .slice(0, 4)
+                        .map((product) => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            currentUser={currentUser}
+                            isAdmin={isAdmin}
+                            isWishlisted={wishlist.some((item) => item.id === product.id)}
+                            onToggleWishlist={handleToggleWishlist}
+                            onAddToCart={handleAddToCart}
+                            onQuickView={(p) => setQuickViewProduct(p)}
+                            onEditProduct={(p) => setEditingProduct(p)}
+                          />
+                        ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Special Offers (only actual discounted products) */}
+                {productsList.some((p) => p.oldPrice && p.oldPrice > p.price) && (
+                  <section className="mz-home-section mz-home-offers-bg">
+                    <div className="mz-section-header">
+                      <div>
+                        <h2 className="mz-section-title">Oferta Speciale</h2>
+                        <p className="mz-section-sub">Produkte me çmime të zbritura</p>
+                      </div>
+                      <button
+                        className="mz-cats-viewall"
+                        onClick={() => {
+                          setActiveCategory('offers');
+                          setSearchQuery('');
+                          setStorePage('products');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        Shiko të gjitha ofertat →
+                      </button>
+                    </div>
+                    <div className="mz-home-products-grid">
+                      {productsList
+                        .filter((p) => p.oldPrice && p.oldPrice > p.price)
+                        .slice(0, 4)
+                        .map((product) => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            currentUser={currentUser}
+                            isAdmin={isAdmin}
+                            isWishlisted={wishlist.some((item) => item.id === product.id)}
+                            onToggleWishlist={handleToggleWishlist}
+                            onAddToCart={handleAddToCart}
+                            onQuickView={(p) => setQuickViewProduct(p)}
+                            onEditProduct={(p) => setEditingProduct(p)}
+                          />
+                        ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* New Arrivals */}
+                {productsList.length > 0 && (
+                  <section className="mz-home-section">
+                    <div className="mz-section-header">
+                      <div>
+                        <h2 className="mz-section-title">Arritjet e Reja</h2>
+                        <p className="mz-section-sub">Produktet e shtuara së fundmi në dyqan</p>
+                      </div>
+                      <button
+                        className="mz-cats-viewall"
+                        onClick={() => {
+                          setActiveCategory('all');
+                          setSearchQuery('');
+                          setStorePage('products');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        Shiko më shumë →
+                      </button>
+                    </div>
+                    <div className="mz-home-products-grid">
+                      {[...productsList]
+                        .sort((a, b) => Number(b.id) - Number(a.id))
+                        .slice(0, 4)
+                        .map((product) => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            currentUser={currentUser}
+                            isAdmin={isAdmin}
+                            isWishlisted={wishlist.some((item) => item.id === product.id)}
+                            onToggleWishlist={handleToggleWishlist}
+                            onAddToCart={handleAddToCart}
+                            onQuickView={(p) => setQuickViewProduct(p)}
+                            onEditProduct={(p) => setEditingProduct(p)}
+                          />
+                        ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Why Choose MixZone? */}
+                <section className="mz-why-section">
+                  <div className="mz-why-inner">
+                    <h2 className="mz-section-title" style={{ textAlign: 'center', marginBottom: '6px' }}>
+                      Pse të zgjidhni MixZone?
+                    </h2>
+                    <p className="mz-section-sub" style={{ textAlign: 'center', marginBottom: '28px' }}>
+                      Cilësi e besueshme dhe shërbim i shpejtë për çdo shtëpi në Kosovë
+                    </p>
+                    <div className="mz-why-grid">
+                      <div className="mz-why-card">
+                        <Truck size={22} color="#ea580c" />
+                        <h4>Transport i shpejtë</h4>
+                        <p>Dërgesa në të gjithë Kosovën brenda 24-48 orëve.</p>
+                      </div>
+                      <div className="mz-why-card">
+                        <ShieldCheck size={22} color="#ea580c" />
+                        <h4>Pagesë e sigurt</h4>
+                        <p>Paguani me para në dorë gjatë marrjes së porosisë.</p>
+                      </div>
+                      <div className="mz-why-card">
+                        <Sparkles size={22} color="#ea580c" />
+                        <h4>Produkte praktike</h4>
+                        <p>Artikuj të përzgjedhur për organizim, kuzhinë dhe shtëpi.</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
               </div>
             ) : (
               /* ── DEDICATED PRODUCTS PAGE VIEW (ALL PRODUCTS & CATEGORY FILTERING) ── */

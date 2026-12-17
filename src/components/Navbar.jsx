@@ -76,6 +76,14 @@ export default function Navbar({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Offers click: go to dedicated Products page filtered to discounted offers
+  const handleGoToOffers = () => {
+    setMobileMenuOpen(false);
+    if (onSelectCategory) onSelectCategory('offers');
+    if (onNavigatePage) onNavigatePage('products');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // Scroll to Contact / Footer section
   const handleScrollToContact = () => {
     setMobileMenuOpen(false);
@@ -124,8 +132,8 @@ export default function Navbar({
             />
           </div>
 
-          {/* 3 Main Header Links: Categories, Products, Contact */}
-          <nav className="mz-unified-nav" aria-label="Main Navigation">
+          {/* 4 Main Header Links: Kategoritë, Produktet, Ofertat, Kontakti */}
+          <nav className="mz-unified-nav" aria-label="Navigimi Kryesor">
             <button
               className={`mz-nav-link ${currentPage === 'home' ? 'active' : ''}`}
               onClick={handleScrollToCategories}
@@ -134,11 +142,18 @@ export default function Navbar({
               Kategoritë
             </button>
             <button
-              className={`mz-nav-link ${currentPage === 'products' ? 'active' : ''}`}
+              className={`mz-nav-link ${currentPage === 'products' && activeCategory !== 'offers' ? 'active' : ''}`}
               onClick={handleGoToProducts}
               title="Produktet"
             >
               Produktet
+            </button>
+            <button
+              className={`mz-nav-link ${currentPage === 'products' && activeCategory === 'offers' ? 'active' : ''}`}
+              onClick={handleGoToOffers}
+              title="Ofertat"
+            >
+              Ofertat
             </button>
             <button
               className="mz-nav-link"
@@ -216,6 +231,7 @@ export default function Navbar({
           <button className="mz-catlink" onClick={handleLogoClick}>Kreu</button>
           <button className="mz-catlink" onClick={handleScrollToCategories}>Kategoritë</button>
           <button className="mz-catlink" onClick={handleGoToProducts}>Produktet</button>
+          <button className="mz-catlink" onClick={handleGoToOffers}>Ofertat</button>
           <button className="mz-catlink" onClick={handleScrollToContact}>Kontakti</button>
           <hr style={{ margin: '8px 16px', border: 'none', borderTop: '1px solid #f1f1f1' }} />
           {!currentUser ? (

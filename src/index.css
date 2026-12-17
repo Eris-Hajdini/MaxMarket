@@ -7886,3 +7886,307 @@ body {
     filter: blur(0);
   }
 }
+
+
+/* ============================================================================
+   MIXZONE REDESIGN: WARM BEIGE/PEACH HERO, 3-PHOTO 10s AUTO-SLIDER & SECTIONS
+   ============================================================================ */
+.mz-hero {
+  position: relative;
+  width: 96%;
+  max-width: 1720px;
+  margin: 18px auto 0;
+  background: linear-gradient(135deg, #fffaf5 0%, #fdf2e9 100%);
+  border: 1px solid #f3e8dc;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.mz-hero-soft-bg {
+  position: absolute;
+  top: -120px;
+  right: -80px;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  background: #fde2cc;
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mz-hero-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: 36px;
+  padding: 40px 44px 32px;
+  min-height: 390px;
+}
+
+.mz-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mz-hero-title {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+
+.mz-title-highlight {
+  color: #ea580c;
+}
+
+.mz-hero-subtitle {
+  font-size: 1.02rem;
+  color: #475569;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 490px;
+}
+
+.mz-hero-cta-orange {
+  background: #ea580c;
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 13px 26px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.mz-hero-cta-orange:hover {
+  background: #c2410c;
+  transform: translateY(-1px);
+}
+
+/* 3-Photo Automatic Product Slider */
+.mz-hero-right {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.mz-hero-slider-wrap {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.mz-hero-slider-stage {
+  position: relative;
+  width: 100%;
+  height: 340px;
+  background: #ffffff;
+  border: 1px solid #f1e5d8;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 14px;
+}
+
+.mz-hero-slide-img {
+  position: absolute;
+  inset: 14px;
+  width: calc(100% - 28px);
+  height: calc(100% - 28px);
+  object-fit: contain;
+  opacity: 0;
+  transform: translateX(24px);
+  transition: opacity 1.2s ease, transform 1.2s ease;
+  pointer-events: none;
+}
+
+.mz-hero-slide-img.is-active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.mz-hero-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mz-hero-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: none;
+  background: #d6c7b8;
+  cursor: pointer;
+  padding: 0;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.mz-hero-dot.active {
+  width: 24px;
+  background: #ea580c;
+}
+
+/* Bottom Hero Benefits Strip */
+.mz-hero-benefits {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 14px 24px;
+  border-top: 1px solid #f1e5d8;
+  background: #faf3eb;
+  flex-wrap: wrap;
+}
+
+.mz-benefit-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.mz-benefit-item svg {
+  color: #ea580c;
+}
+
+.mz-benefit-sep {
+  width: 1px;
+  height: 16px;
+  background: #e2d5c7;
+}
+
+/* Homepage Sections Below Hero */
+.mz-home-section {
+  width: 96%;
+  max-width: 1720px;
+  margin: 40px auto;
+  padding: 0 4px;
+}
+
+.mz-home-offers-bg {
+  background: #fdf8f3;
+  border: 1px solid #f3e8dc;
+  border-radius: 16px;
+  padding: 28px 24px;
+}
+
+.mz-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.mz-section-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px;
+}
+
+.mz-section-sub {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.mz-home-products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+/* Why Choose MixZone */
+.mz-why-section {
+  width: 96%;
+  max-width: 1720px;
+  margin: 44px auto 32px;
+}
+
+.mz-why-inner {
+  background: #faf7f2;
+  border: 1px solid #f1e5d8;
+  border-radius: 16px;
+  padding: 36px 24px;
+}
+
+.mz-why-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.mz-why-card {
+  background: #ffffff;
+  border: 1px solid #f1e5d8;
+  border-radius: 12px;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mz-why-card h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mz-why-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+@media (max-width: 1024px) {
+  .mz-home-products-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mz-why-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .mz-hero-inner {
+    grid-template-columns: 1fr;
+    padding: 24px 20px;
+    gap: 24px;
+  }
+  .mz-hero-title {
+    font-size: 1.95rem;
+  }
+  .mz-hero-slider-stage {
+    height: 250px;
+  }
+  .mz-benefit-sep {
+    display: none;
+  }
+  .mz-home-products-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
