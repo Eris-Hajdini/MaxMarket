@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Truck, ShieldCheck, Headphones } from 'lucide-react';
 
-const HERO_SLIDES = [
-  '/hero/photo1.png',
-  '/hero/photo2.png',
-  '/hero/photo3.png',
-];
-
-export default function CleanHero({ onShopNow, settings: rawSettings = {} }) {
+export default function CleanHero({
+  onShopNow,
+  settings: rawSettings = {},
+  products: rawProducts = [],
+  onQuickView,
+}) {
   const settings = rawSettings || {};
+  const products = Array.isArray(rawProducts) ? rawProducts : [];
+  const heroProducts = products.slice(0, 3);
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -26,20 +28,26 @@ export default function CleanHero({ onShopNow, settings: rawSettings = {} }) {
     : 'Bli tani';
 
   useEffect(() => {
-    if (isPaused) return undefined;
+    if (isPaused || heroProducts.length <= 1) return undefined;
     const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+      setCurrentIndex((prev) => (prev + 1) % heroProducts.length);
     }, 10000);
     return () => clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, heroProducts.length]);
+
+  useEffect(() => {
+    if (currentIndex >= heroProducts.length && heroProducts.length > 0) {
+      setCurrentIndex(0);
+    }
+  }, [heroProducts.length, currentIndex]);
 
   return (
     <section className="mz-hero">
-      {/* Subtle warm soft-peach background shape */}
+      {/* Static warm soft-peach background shape */}
       <div className="mz-hero-soft-bg" aria-hidden="true" />
 
       <div className="mz-hero-inner">
-        {/* Left Column: Headline, Subtitle & Orange Pill CTA */}
+        {/* Static Left Column: Headline, Subtitle & Orange Pill CTA */}
         <div className="mz-hero-left">
           <h1 className="mz-hero-title">
             {heroTitle.split('\n').map((line, idx) => (
@@ -63,39 +71,42 @@ export default function CleanHero({ onShopNow, settings: rawSettings = {} }) {
           </div>
         </div>
 
-        {/* Right Column: 3-Photo Automatic Product Slider (10s interval) */}
+        {/* Right Column: Frameless Product-Only Transition (10s interval) */}
         <div
           className="mz-hero-right"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
           <div className="mz-hero-slider-wrap">
-            <div className="mz-hero-slider-stage">
-              {HERO_SLIDES.map((src, idx) => (
+            <div className="mz-hero-slider-stage mz-hero-slider-frameless">
+              {heroProducts.map((product, idx) => (
                 <img
-                  key={src}
-                  src={src}
-                  alt={`MixZone produktet ${idx + 1}`}
-                  className={`mz-hero-slide-img ${idx === currentIndex ? 'is-active' : ''}`}
+                  key={product.id}
+                  src={product.image}
+                  alt={product.name}
+                  onClick={() => onQuickView && onQuickView(product)}
+                  className={`mz-hero-slide-img mz-hero-product-only ${idx === currentIndex ? 'is-active' : ''}`}
+                  style={{ cursor: onQuickView ? 'pointer' : 'default' }}
                   loading={idx === 0 ? 'eager' : 'lazy'}
                 />
               ))}
             </div>
 
-            {/* 3 Small Indicators */}
-            <div className="mz-hero-dots" role="tablist" aria-label="Zgjedh foton e produktit">
-              {HERO_SLIDES.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  role="tab"
-                  aria-selected={idx === currentIndex}
-                  aria-label={`Foto ${idx + 1}`}
-                  className={`mz-hero-dot ${idx === currentIndex ? 'active' : ''}`}
-                  onClick={() => setCurrentIndex(idx)}
-                />
-              ))}
-            </div>
+            {heroProducts.length > 1 && (
+              <div className="mz-hero-dots" role="tablist" aria-label="Zgjedh produktin">
+                {heroProducts.map((product, idx) => (
+                  <button
+                    key={product.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === currentIndex}
+                    aria-label={product.name}
+                    className={`mz-hero-dot ${idx === currentIndex ? 'active' : ''}`}
+                    onClick={() => setCurrentIndex(idx)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

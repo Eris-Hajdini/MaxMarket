@@ -677,9 +677,11 @@ function App() {
             {storePage === 'home' ? (
               /* ── HOME PAGE VIEW: HERO, CATEGORIES, BEST SELLERS, OFFERS, NEW ARRIVALS & WHY MIXZONE ── */
               <div className="mz-home-view">
-                {/* Clean Hero Section with 3-Photo Auto-Slider & Benefits */}
+                {/* Clean Hero Section with Frameless 10s Product Transition & Benefits */}
                 <CleanHero 
                   settings={siteSettings}
+                  products={productsList}
+                  onQuickView={(p) => setQuickViewProduct(p)}
                   onShopNow={() => {
                     setActiveCategory('all');
                     setSearchQuery('');

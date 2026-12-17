@@ -8190,3 +8190,19 @@ body {
     gap: 12px;
   }
 }
+
+
+/* Frameless product-only showcase on the right side of Hero */
+.mz-hero-slider-frameless {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.mz-hero-product-only {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+}
