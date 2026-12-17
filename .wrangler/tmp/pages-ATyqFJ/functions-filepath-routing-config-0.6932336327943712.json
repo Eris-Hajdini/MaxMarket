@@ -1,0 +1,157 @@
+{
+  "routes": [
+    {
+      "routePath": "/api/ai-description",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/ai-description.js:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/ai-description",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/ai-description.js:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/categories",
+      "mountPath": "/api",
+      "method": "DELETE",
+      "module": [
+        "api/categories.js:onRequestDelete"
+      ]
+    },
+    {
+      "routePath": "/api/categories",
+      "mountPath": "/api",
+      "method": "GET",
+      "module": [
+        "api/categories.js:onRequestGet"
+      ]
+    },
+    {
+      "routePath": "/api/categories",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/categories.js:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/categories",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/categories.js:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/orders",
+      "mountPath": "/api",
+      "method": "DELETE",
+      "module": [
+        "api/orders.js:onRequestDelete"
+      ]
+    },
+    {
+      "routePath": "/api/orders",
+      "mountPath": "/api",
+      "method": "GET",
+      "module": [
+        "api/orders.js:onRequestGet"
+      ]
+    },
+    {
+      "routePath": "/api/orders",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/orders.js:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/orders",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/orders.js:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/orders",
+      "mountPath": "/api",
+      "method": "PUT",
+      "module": [
+        "api/orders.js:onRequestPut"
+      ]
+    },
+    {
+      "routePath": "/api/products",
+      "mountPath": "/api",
+      "method": "DELETE",
+      "module": [
+        "api/products.js:onRequestDelete"
+      ]
+    },
+    {
+      "routePath": "/api/products",
+      "mountPath": "/api",
+      "method": "GET",
+      "module": [
+        "api/products.js:onRequestGet"
+      ]
+    },
+    {
+      "routePath": "/api/products",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/products.js:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/products",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/products.js:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/products",
+      "mountPath": "/api",
+      "method": "PUT",
+      "module": [
+        "api/products.js:onRequestPut"
+      ]
+    },
+    {
+      "routePath": "/api/settings",
+      "mountPath": "/api",
+      "method": "GET",
+      "module": [
+        "api/settings.js:onRequestGet"
+      ]
+    },
+    {
+      "routePath": "/api/settings",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/settings.js:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/settings",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/settings.js:onRequestPost"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}
