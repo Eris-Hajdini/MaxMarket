@@ -94,29 +94,8 @@ export default function Navbar({
   };
 
   return (
-    <header className="mz-header">
-      {/* ── Top Announcement Bar ── */}
-      <div className="mz-topbar">
-        <div className="mz-topbar-left">
-          <Sparkles size={13} style={{ color: '#f59e0b' }} />
-          <span>{topbarText || 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta'}</span>
-        </div>
-        <div className="mz-topbar-right">
-          {currentUser && !isAdmin && hasClientOrders && (
-            <button onClick={onOpenCustomerOrders} className="mz-topbar-link">
-              <PackageCheck size={13} /> Porosia ime
-            </button>
-          )}
-          {isAdmin && (
-            <button onClick={onOpenOrders} className="mz-topbar-link">
-              <ShieldCheck size={13} /> Paneli Admin
-            </button>
-          )}
-          <span>Blerje 100% e sigurt</span>
-        </div>
-      </div>
-
-      {/* ── Unified Single Header Bar: Logo (Upfront) | Categories, Products, Contacts | Search (Right) | Icons ── */}
+    <header className="mz-header mz-header-clean">
+      {/* ── Single Clean Header Bar matching photo1: Logo (Left) | Kategoritë, Produktet, Ofertat, Kontakti (Center) | Icons (Right) ── */}
       <div className="mz-mainbar">
         <div className="mz-mainbar-inner">
           {/* Mobile hamburger menu toggle */}
@@ -163,29 +142,6 @@ export default function Navbar({
               Kontakti
             </button>
           </nav>
-
-          {/* Search bar pushed to the right */}
-          <div className="mz-search-wrap mz-search-right">
-            <Search size={16} className="mz-search-icon" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              className="mz-search-input"
-              placeholder="Kërko produkte..."
-              value={searchQuery}
-              onChange={(e) => {
-                if (onSearchChange) onSearchChange(e.target.value);
-                if (e.target.value.trim().length > 0 && currentPage !== 'products' && onNavigatePage) {
-                  onNavigatePage('products');
-                }
-              }}
-            />
-            {searchQuery && (
-              <button className="mz-search-clear" onClick={() => onSearchChange && onSearchChange('')} aria-label="Fshij kërkimin">
-                <X size={14} />
-              </button>
-            )}
-          </div>
 
           {/* User Account, Wishlist & Cart Icons on the far right */}
           <div className="mz-icons-wrap">

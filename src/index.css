@@ -8206,3 +8206,24 @@ body {
   object-fit: contain;
   border-radius: 14px;
 }
+
+
+/* Clean Header matching photo1.png.png */
+.mz-header-clean {
+  background: #fffaf5;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+.mz-header-clean .mz-mainbar {
+  background: transparent;
+  border-bottom: none;
+}
+
+.mz-header-clean .mz-mainbar-inner {
+  justify-content: space-between;
+}
+
+.mz-header-clean .mz-unified-nav {
+  margin: 0 auto;
+}
