@@ -5,7 +5,7 @@ export default function CleanHero({ onShopNow, settings: rawSettings = {} }) {
   const settings = rawSettings || {};
   const heroPhoto = settings.heroImageCustom && settings.heroImage
     ? settings.heroImage
-    : '/mixzone-hero-products.png';
+    : '/mixzone-hero-products-transparent.png';
 
   const heroTitle = settings.heroTitle !== undefined
     ? settings.heroTitle
