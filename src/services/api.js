@@ -35,10 +35,35 @@ export async function getAdminSession() {
   return Boolean(data.authenticated);
 }
 
-export async function loginAdminApi(password) {
+export async function getCustomerSession() {
+  const data = await request('/customer/session');
+  return data.authenticated && data.user ? data.user : null;
+}
+
+export async function loginCustomerApi(email, password) {
+  const data = await request('/customer/session', {
+    method: 'POST',
+    body: JSON.stringify({ email, password })
+  });
+  return data.user;
+}
+
+export async function registerCustomerApi({ name, surname, email, password }) {
+  const data = await request('/customer/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, surname, email, password })
+  });
+  return data.user;
+}
+
+export async function logoutCustomerApi() {
+  await request('/customer/session', { method: 'DELETE' });
+}
+
+export async function loginAdminApi(username, password) {
   const data = await request('/admin/session', {
     method: 'POST',
-    body: JSON.stringify({ password })
+    body: JSON.stringify({ username, password })
   });
   return data.user;
 }
@@ -50,9 +75,9 @@ export async function logoutAdminApi() {
 /**
  * PRODUCTS API
  */
-export async function getProducts() {
+export async function getProducts({ requireNetwork = false } = {}) {
   try {
-    const res = await fetch(`${API_BASE}/products`);
+    const res = await fetch(`${API_BASE}/products`, { credentials: 'same-origin' });
     if (res.ok) {
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
@@ -60,9 +85,13 @@ export async function getProducts() {
         return data.data;
       }
     }
+    if (requireNetwork) throw new Error('Produktet nuk mund të rifreskoheshin.');
   } catch (err) {
+    if (requireNetwork) throw err;
     console.warn('API getProducts fallback to cache:', err.message);
   }
+
+  if (requireNetwork) throw new Error('Produktet nuk mund të rifreskoheshin. Kontrolloni lidhjen.');
 
   // Fallback to localStorage or default data
   try {

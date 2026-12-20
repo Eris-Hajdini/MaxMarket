@@ -18,9 +18,11 @@ export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUs
 
   if (!isOpen) return null;
 
-  // Filter orders matching ONLY current logged in client email
+  // Account history is bound to the authenticated customer ID; guest orders stay session-local.
   const userOrders = currentUser
-    ? orders.filter((o) => o.email?.toLowerCase() === currentUser.email?.toLowerCase())
+    ? orders.filter((order) => currentUser.id
+      ? String(order.customerId) === String(currentUser.id)
+      : order.email?.toLowerCase() === currentUser.email?.toLowerCase())
     : [];
 
   const onTheWayOrders = userOrders.filter((o) => o.status === 'on_the_way');

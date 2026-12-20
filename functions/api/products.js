@@ -1,4 +1,4 @@
-import { isSameOrigin } from "../_shared/auth.js";
+import { getCustomerSession, isAdmin, isSameOrigin } from "../_shared/auth.js";
 import { jsonResponse, requireAdmin } from "../_shared/http.js";
 
 const text = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -48,10 +48,18 @@ export async function onRequestGet(context) {
 
   try {
     const { results } = await db.prepare('SELECT * FROM products ORDER BY id ASC').all();
+    const canSeeDiscounts = await isAdmin(context.request, context.env) ||
+      Boolean(await getCustomerSession(context.request, context.env));
     const products = results.map(row => ({
       ...row,
-      price: Number(row.price || 0),
-      oldPrice: row.oldPrice != null ? Number(row.oldPrice) : null,
+      price: canSeeDiscounts || Number(row.oldPrice) <= Number(row.price)
+        ? Number(row.price || 0)
+        : Number(row.oldPrice),
+      oldPrice: canSeeDiscounts && row.oldPrice != null ? Number(row.oldPrice) : null,
+      discountBadge: canSeeDiscounts ? row.discountBadge || null : null,
+      badge: !canSeeDiscounts && Number(row.oldPrice) > Number(row.price)
+        ? null
+        : row.badge,
       rating: Number(row.rating || 5.0),
       reviews: Number(row.reviews || 0),
       stock: Number(row.stock != null ? row.stock : 10)
