@@ -41,13 +41,13 @@ export default function Navbar({
     if (currentPage !== 'home' && onNavigatePage) {
       onNavigatePage('home');
       setTimeout(() => {
-        const el = document.getElementById('categories-section');
+        const el = document.getElementById('store-categories');
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 50);
     } else {
-      const el = document.getElementById('categories-section');
+      const el = document.getElementById('store-categories');
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
