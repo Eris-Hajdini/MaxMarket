@@ -34,14 +34,15 @@ export async function onRequestPost({ request, env }) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "Të dhëna të pavlefshme." }, 400);
   }
-  if (typeof body.password !== "string" || body.password.length > 256) {
-    return json({ error: "Fjalëkalimi është i pavlefshëm." }, 400);
+  if (typeof body.username !== "string" || body.username.trim().toLowerCase() !== "admin" ||
+      typeof body.password !== "string" || body.password.length > 256) {
+    return json({ error: "Emri i përdoruesit ose fjalëkalimi është i pasaktë." }, 401);
   }
   if (!matchesAdminPassword(body.password, env.ADMIN_PASSWORD)) {
-    return json({ error: "Fjalëkalimi është i pasaktë." }, 401);
+    return json({ error: "Emri i përdoruesit ose fjalëkalimi është i pasaktë." }, 401);
   }
   return json(
-    { authenticated: true, user: { name: "Administrator", email: "admin", role: "admin" } },
+    { authenticated: true, user: { name: "Administrator", email: "Admin", role: "admin" } },
     200,
     { "Set-Cookie": await createAdminCookie(env.ADMIN_SESSION_SECRET) }
   );

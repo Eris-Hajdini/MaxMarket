@@ -31,6 +31,13 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const storeCategories = categories.filter((category) => category.id !== 'all' && category.id !== 'offers');
+  const hasAccount = currentUser?.role === 'admin' ||
+    (currentUser?.role === 'client' && Boolean(currentUser.id));
+  const announcement = String(topbarText || 'Dërgesë në gjithë Kosovën · Pagesë gjatë pranimit')
+    .replace(/kthime\s+t[ëe]\s+thjeshta/gi, '')
+    .replace(/\s*[•·|]\s*(?:[•·|]\s*)+/g, ' · ')
+    .replace(/^[\s•·|]+|[\s•·|]+$/g, '')
+    .trim() || 'Dërgesë në gjithë Kosovën · Pagesë gjatë pranimit';
 
   const goHome = () => {
     setMobileMenuOpen(false);
@@ -73,14 +80,14 @@ export default function Navbar({
   };
 
   const openAccount = () => {
-    if (currentUser) setUserMenuOpen((isOpen) => !isOpen);
+    if (hasAccount) setUserMenuOpen((isOpen) => !isOpen);
     else onOpenAuth?.();
   };
 
   return (
     <header className="store-header">
       <div className="store-utility-bar">
-        <span>{topbarText || 'Dërgesë në gjithë Kosovën · Pagesë gjatë pranimit'}</span>
+        <span>{announcement}</span>
         <button type="button" onClick={onOpenCustomerOrders}>
           Ndiq porosinë <PackageCheck size={14} />
         </button>
@@ -129,11 +136,11 @@ export default function Navbar({
 
           <div className="store-header-actions">
             <div className="store-account-wrap">
-              <button type="button" className="store-header-action" onClick={openAccount} aria-label="Llogaria">
+              <button type="button" className="store-header-action" onClick={openAccount} aria-label={hasAccount ? 'Llogaria' : 'Hyr në llogari'}>
                 <UserRound size={20} />
-                <span>{currentUser ? 'Llogaria' : 'Admin'}</span>
+                <span>{hasAccount ? 'Llogaria' : 'Hyr'}</span>
               </button>
-              {userMenuOpen && currentUser && (
+              {userMenuOpen && hasAccount && currentUser && (
                 <div className="store-account-menu">
                   <strong>{currentUser.name} {currentUser.surname}</strong>
                   {currentUser.email && <small>{currentUser.email}</small>}

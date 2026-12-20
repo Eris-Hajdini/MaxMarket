@@ -6157,6 +6157,8 @@ body {
 .clean-auth-modal-card {
   width: 100%;
   max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: #ffffff;
   border-radius: 16px;
   padding: 36px 32px;
@@ -6195,6 +6197,78 @@ body {
 .clean-auth-header {
   text-align: center;
   margin-bottom: 24px;
+}
+
+.clean-auth-account-tabs,
+.clean-auth-mode-tabs {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.clean-auth-account-tabs {
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.clean-auth-account-tabs button,
+.clean-auth-mode-tabs button {
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 650;
+  gap: 7px;
+  justify-content: center;
+  min-height: 37px;
+}
+
+.clean-auth-account-tabs button {
+  background: transparent;
+  color: #64748b;
+}
+
+.clean-auth-account-tabs button.active {
+  background: #fff;
+  color: #1e473b;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+}
+
+.clean-auth-mode-tabs {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 18px;
+}
+
+.clean-auth-mode-tabs button {
+  background: transparent;
+  color: #64748b;
+  min-height: 32px;
+}
+
+.clean-auth-mode-tabs button.active {
+  background: #eaf0ff;
+  color: #2857df;
+}
+
+.clean-auth-name-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.clean-auth-name-fields .clean-text-input {
+  padding-left: 14px;
+}
+
+.clean-auth-field-hint {
+  color: #64748b;
+  font-size: 0.74rem;
 }
 
 .clean-auth-logo-wrap {

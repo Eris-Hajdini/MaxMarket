@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Navbar from './components/Navbar';
 import StorefrontHome from './components/StorefrontHome';
 import ProductCard from './components/ProductCard';
@@ -31,10 +31,12 @@ import {
   deleteOrderApi,
   getSiteSettings,
   getAdminSession,
+  getCustomerSession,
   logoutAdminApi,
+  logoutCustomerApi,
   trackOrderApi
 } from './services/api';
-import { ArrowRight, PlusCircle, ShieldCheck, Truck, LayoutDashboard } from 'lucide-react';
+import { ArrowRight, PlusCircle, ShieldCheck, Truck, LayoutDashboard, UserRound } from 'lucide-react';
 
 const STORAGE_KEY = 'mixzone_products_v5';
 const ORDERS_STORAGE_KEY = 'mixzone_orders_list_v2';
@@ -46,7 +48,7 @@ const CART_STORAGE_KEY = 'mixzone_cart_v1';
 const WISHLIST_STORAGE_KEY = 'mixzone_wishlist_v1';
 
 const DEFAULT_SITE_SETTINGS = {
-  topbarText: 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
+  topbarText: 'Dërgesa në të gjithë Kosovën • Pagesë gjatë pranimit',
   heroImage: '/mixzone-hero-products.png',
   heroImageCustom: false,
   // Contact details are still loaded from the existing store settings.
@@ -57,17 +59,23 @@ const DEFAULT_SITE_SETTINGS = {
   contactBrandDesc: 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.'
 };
 
+function applyDiscountVisibility(product, canSeeDiscounts) {
+  if (!product || typeof product !== 'object') return product;
+  const hasDiscount = Number(product.oldPrice) > Number(product.price);
+  if (canSeeDiscounts) return product;
+  return {
+    ...product,
+    price: hasDiscount ? Number(product.oldPrice) : Number(product.price),
+    oldPrice: null,
+    discountBadge: null,
+    badge: hasDiscount || /^-\d+(?:\.\d+)?%$/.test(String(product.badge || '')) ? null : product.badge
+  };
+}
+
 function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(USER_STORAGE_KEY);
-      if (saved) {
-        const user = JSON.parse(saved);
-        if (user?.role === 'client' && user.email) return user;
-      }
-    } catch (e) {}
-    return null;
-  });
+  const [currentUser, setCurrentUser] = useState(null);
+  const canSeeDiscounts = Boolean(currentUser?.role === 'admin' ||
+    (currentUser?.role === 'client' && currentUser.id));
 
   const [viewMode, setViewMode] = useState('store');
   const [showIntro, setShowIntro] = useState(false);
@@ -108,35 +116,42 @@ function App() {
         setSiteSettings((prev) => ({ ...prev, ...data }));
       }
     });
-    getAdminSession().then((authenticated) => {
-      if (!isMounted || !authenticated) return;
-      const adminUser = { name: 'Administrator', role: 'admin' };
-      setCurrentUser(adminUser);
-      setViewMode('admin');
+    Promise.all([
+      getAdminSession().catch((error) => {
+        console.warn('Could not restore admin session:', error.message);
+        return false;
+      }),
+      getCustomerSession().catch((error) => {
+        console.warn('Could not restore customer session:', error.message);
+        return null;
+      })
+    ]).then(([adminAuthenticated, customer]) => {
+      if (!isMounted) return;
+      const restoredUser = adminAuthenticated
+        ? { name: 'Administrator', email: 'Admin', role: 'admin' }
+        : customer;
+      if (!restoredUser) return;
+      setCurrentUser(restoredUser);
+      setViewMode(adminAuthenticated ? 'admin' : 'store');
       setShowIntro(false);
       getOrders().then((data) => {
         if (isMounted && Array.isArray(data)) setOrders(data);
       }).catch((error) => {
         if (isMounted) setApiNotice(error.message || 'Porositë nuk mund të ngarkoheshin.');
       });
-    }).catch((error) => {
-      console.warn('Could not restore admin session:', error.message);
     });
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // Persist user & view mode
+  // Remove client-side identity and order data from the previous local-only login flow.
   useEffect(() => {
     try {
-      if (currentUser?.role === 'client') {
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
-      } else {
-        localStorage.removeItem(USER_STORAGE_KEY);
-      }
+      localStorage.removeItem(USER_STORAGE_KEY);
+      localStorage.removeItem(ORDERS_STORAGE_KEY);
     } catch (e) {}
-  }, [currentUser]);
+  }, []);
 
   useEffect(() => {
     try {
@@ -203,7 +218,7 @@ function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((p, idx) => ({
+          return parsed.filter((product) => product && typeof product === 'object').map((p, idx) => ({
             ...p,
             stock: typeof p.stock === 'number' ? p.stock : (35 + ((idx * 9) % 25))
           }));
@@ -218,52 +233,25 @@ function App() {
     }));
   });
 
-  // Load orders from localStorage
-  const [orders, setOrders] = useState(() => {
-    try {
-      const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const user = JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || 'null');
-        if (Array.isArray(parsed) && user?.role === 'client' && user.email) {
-          return parsed.filter((order) => order.email?.toLowerCase() === user.email.toLowerCase());
-        }
-      }
-    } catch (e) {
-      console.error("Could not load stored orders", e);
-    }
-    return [];
-  });
+  const [orders, setOrders] = useState([]);
 
   // Save products to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(productsList));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(
+        productsList.map((product) => applyDiscountVisibility(product, canSeeDiscounts))
+      ));
     } catch (e) {
       console.error("Could not save products to localStorage", e);
     }
-  }, [productsList]);
-
-  // Save orders to localStorage
-  useEffect(() => {
-    try {
-      if (currentUser?.role !== 'client') {
-        localStorage.removeItem(ORDERS_STORAGE_KEY);
-        return;
-      }
-      const customerOrders = orders.filter(
-        (order) => order.email?.toLowerCase() === currentUser.email?.toLowerCase()
-      );
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(customerOrders));
-    } catch (e) {
-      console.error('Could not save customer orders to localStorage', e);
-    }
-  }, [orders, currentUser]);
+  }, [productsList, canSeeDiscounts]);
 
   const [cart, setCart] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
-      return Array.isArray(saved) ? saved : [];
+      return Array.isArray(saved)
+        ? saved.filter((item) => item && typeof item === 'object').map((item) => applyDiscountVisibility(item, false))
+        : [];
     } catch {
       return [];
     }
@@ -271,40 +259,50 @@ function App() {
   const [wishlist, setWishlist] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]');
-      return Array.isArray(saved) ? saved : [];
+      return Array.isArray(saved)
+        ? saved.filter((item) => item && typeof item === 'object').map((item) => applyDiscountVisibility(item, false))
+        : [];
     } catch {
       return [];
     }
   });
   useEffect(() => {
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(
+        cart.map((item) => applyDiscountVisibility(item, canSeeDiscounts))
+      ));
     } catch (error) {
       console.warn('Could not persist cart:', error.message);
     }
-  }, [cart]);
+  }, [cart, canSeeDiscounts]);
   useEffect(() => {
     try {
-      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(
+        wishlist.map((item) => applyDiscountVisibility(item, canSeeDiscounts))
+      ));
     } catch (error) {
       console.warn('Could not persist wishlist:', error.message);
     }
-  }, [wishlist]);
+  }, [wishlist, canSeeDiscounts]);
 
-  useEffect(() => {
-    setCart((previousCart) => previousCart
-      .map((item) => {
-        const product = productsList.find((entry) => String(entry.id) === String(item.id));
-        if (!product || Number(product.stock) <= 0) return null;
-        return {
-          ...item,
-          ...product,
-          price: Number(product.price),
-          quantity: Math.min(item.quantity, Number(product.stock))
-        };
-      })
-      .filter(Boolean));
-  }, [productsList]);
+  const visibleProducts = useMemo(
+    () => productsList.map((product) => applyDiscountVisibility(product, canSeeDiscounts)),
+    [productsList, canSeeDiscounts]
+  );
+  const visibleWishlist = useMemo(() => wishlist.map((item) => {
+    const product = visibleProducts.find((entry) => String(entry.id) === String(item.id));
+    return product ? { ...item, ...product } : applyDiscountVisibility(item, canSeeDiscounts);
+  }), [wishlist, visibleProducts, canSeeDiscounts]);
+  const visibleCart = useMemo(() => cart.map((item) => {
+    const product = visibleProducts.find((entry) => String(entry.id) === String(item.id));
+    if (!product || Number(product.stock) <= 0) return null;
+    return {
+      ...item,
+      ...product,
+      price: Number(product.price),
+      quantity: Math.min(item.quantity, Number(product.stock))
+    };
+  }).filter(Boolean), [cart, visibleProducts]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -368,8 +366,8 @@ function App() {
   // Wishlist toggle
   const handleToggleWishlist = (product) => {
     setWishlist((prev) => {
-      if (prev.some((item) => item.id === product.id)) {
-        return prev.filter((item) => item.id !== product.id);
+      if (prev.some((item) => String(item.id) === String(product.id))) {
+        return prev.filter((item) => String(item.id) !== String(product.id));
       }
       return [...prev, product];
     });
@@ -390,23 +388,29 @@ function App() {
     }
   };
 
-  const handleFinishIntro = () => {
+  const handleFinishIntro = async () => {
     setShowIntro(false);
     if (isLoginIntro && loginUser) {
       setCurrentUser(loginUser);
-      if (loginUser.role === 'admin') {
-        setViewMode('admin');
-        getOrders().then((data) => setOrders(data)).catch((error) => {
-          setApiNotice(error.message || 'Porositë nuk mund të ngarkoheshin.');
-        });
-      } else {
-        setViewMode('store');
-        setCart((prevCart) => {
-          if (prevCart.length > 0) {
-            setTimeout(() => setIsCheckoutOpen(true), 200);
-          }
-          return prevCart;
-        });
+      setViewMode(loginUser.role === 'admin' ? 'admin' : 'store');
+      try {
+        const [freshProducts, freshOrders] = await Promise.all([
+          getProducts({ requireNetwork: true }),
+          getOrders()
+        ]);
+        setProductsList(freshProducts);
+        setOrders(freshOrders);
+        if (loginUser.role !== 'admin') {
+          setCart((previousCart) => previousCart.map((item) => {
+            const product = freshProducts.find((entry) => String(entry.id) === String(item.id));
+            return product
+              ? { ...item, ...product, price: Number(product.price), quantity: Math.min(item.quantity, Number(product.stock)) }
+              : item;
+          }));
+          if (visibleCart.length > 0) setIsCheckoutOpen(true);
+        }
+      } catch (error) {
+        setApiNotice(error.message || 'Të dhënat e llogarisë nuk mund të rifreskoheshin.');
       }
       setIsLoginIntro(false);
       setLoginUser(null);
@@ -414,12 +418,15 @@ function App() {
   };
 
   const handleLogout = async () => {
-    if (currentUser?.role === 'admin') {
-      try {
+    try {
+      if (currentUser?.role === 'admin') {
         await logoutAdminApi();
-      } catch (error) {
-        setApiNotice(error.message || 'Sesioni nuk mund të mbyllej.');
+      } else if (currentUser?.id) {
+        await logoutCustomerApi();
       }
+    } catch (error) {
+      setApiNotice(error.message || 'Sesioni nuk mund të mbyllej.');
+      return;
     }
     setCurrentUser(null);
     setViewMode('store');
@@ -431,6 +438,11 @@ function App() {
       localStorage.removeItem(USER_STORAGE_KEY);
       localStorage.setItem(VIEW_MODE_STORAGE_KEY, 'store');
     } catch (e) {}
+    try {
+      setProductsList(await getProducts({ requireNetwork: true }));
+    } catch (error) {
+      setApiNotice(error.message || 'Produktet nuk mund të rifreskoheshin.');
+    }
   };
 
   // Add Product Handler (Admin)
@@ -499,8 +511,18 @@ function App() {
       );
     }
     setCart([]);
-    if (!currentUser || currentUser.role !== 'admin') {
-      setCurrentUser({ name: orderData.name, email: orderData.email, role: 'client' });
+    if (savedOrder.customerId) {
+      setCurrentUser((user) => user?.id
+        ? user
+        : {
+            id: savedOrder.customerId,
+            name: orderData.name,
+            surname: orderData.surname,
+            email: orderData.email,
+            role: 'client'
+          });
+    } else if (!currentUser || currentUser.role !== 'admin') {
+      setCurrentUser({ name: orderData.name, surname: orderData.surname, email: orderData.email, role: 'client' });
     }
     setApiNotice('');
     return savedOrder;
@@ -563,7 +585,7 @@ function App() {
   };
 
   // Filter products by category and live search query
-  const filteredProducts = productsList.filter((p) => {
+  const filteredProducts = visibleProducts.filter((p) => {
     let matchesCategory = true;
     if (activeCategory === 'offers') {
       matchesCategory = Number(p.oldPrice) > Number(p.price);
@@ -617,9 +639,11 @@ function App() {
 
   const isAdmin = currentUser && currentUser.role === 'admin';
 
-  // Filter orders that belong ONLY to the currently logged in customer
+  // Signed-in customers use the server-bound account ID; guests see only the order just placed.
   const clientUserOrders = currentUser && !isAdmin
-    ? orders.filter((o) => o.email?.toLowerCase() === currentUser.email?.toLowerCase())
+    ? orders.filter((order) => currentUser.id
+      ? String(order.customerId) === String(currentUser.id)
+      : order.email?.toLowerCase() === currentUser.email?.toLowerCase())
     : [];
 
   // Check if LOGGED IN customer has an order "on the way"
@@ -703,7 +727,7 @@ function App() {
           )}
 
           <Navbar
-            cartCount={cart.reduce((s, i) => s + i.quantity, 0)}
+            cartCount={visibleCart.reduce((s, i) => s + i.quantity, 0)}
             wishlistCount={wishlist.length}
             currentUser={currentUser}
             categories={categoriesList}
@@ -749,9 +773,9 @@ function App() {
           <main>
             {storePage === 'home' ? (
               <StorefrontHome
-                products={productsList}
+                products={visibleProducts}
                 categories={categoriesList}
-                wishlist={wishlist}
+                wishlist={visibleWishlist}
                 onSelectCategory={(categoryId) => {
                   setActiveCategory(categoryId);
                   setSearchQuery('');
@@ -844,7 +868,7 @@ function App() {
                       className={`favorites-tab-btn ${activeCategory === 'all' ? 'active' : ''}`}
                       onClick={() => { setActiveCategory('all'); setSearchQuery(''); }}
                     >
-                      Të gjitha ({productsList.length})
+                      Të gjitha ({visibleProducts.length})
                     </button>
 
                     {categoriesList
@@ -872,6 +896,15 @@ function App() {
                       Ofertat
                     </button>
                   </div>
+
+                  {activeCategory === 'offers' && !canSeeDiscounts && (
+                    <div className="store-member-offers-prompt">
+                      <p>Zbritjet janë të rezervuara për anëtarët. Kyçu ose krijo llogari për t’i parë ofertat dhe çmimet me zbritje.</p>
+                      <button type="button" onClick={() => setIsAuthOpen(true)}>
+                        <UserRound size={15} /> Hyr / Krijo llogari
+                      </button>
+                    </div>
+                  )}
 
                   <div className="store-catalog-tools">
                     <span className="store-catalog-result-count">
@@ -920,14 +953,14 @@ function App() {
 
                   {/* Live search active indicator */}
                   {/* Products Grid */}
-                  {sortedProducts.length > 0 ? (
+                  {activeCategory === 'offers' && !canSeeDiscounts ? null : sortedProducts.length > 0 ? (
                     <div className="clean-products-grid">
                       {sortedProducts.map((product) => (
                         <ProductCard
                           key={product.id}
                           product={product}
                           categoryName={categoriesList.find((category) => String(category.id) === String(product.category))?.name}
-                          isWishlisted={wishlist.some((item) => item.id === product.id)}
+                          isWishlisted={visibleWishlist.some((item) => String(item.id) === String(product.id))}
                           onToggleWishlist={handleToggleWishlist}
                           onAddToCart={handleAddToCart}
                           onQuickView={(p) => setQuickViewProduct(p)}
@@ -944,7 +977,7 @@ function App() {
                           setSearchQuery('');
                         }}
                       >
-                        Shfaq të gjitha produktet ({productsList.length})
+                        Shfaq të gjitha produktet ({visibleProducts.length})
                       </button>
                     </div>
                   )}
@@ -980,7 +1013,7 @@ function App() {
       {isCartOpen && (
         <CartModal
           isOpen={true}
-          cart={cart}
+          cart={visibleCart}
           onClose={() => setIsCartOpen(false)}
           onUpdateQuantity={handleUpdateQuantity}
           onRemoveFromCart={handleRemoveFromCart}
@@ -994,7 +1027,7 @@ function App() {
       {isWishlistOpen && (
         <WishlistModal
           isOpen={true}
-          wishlist={wishlist}
+          wishlist={visibleWishlist}
           onClose={() => setIsWishlistOpen(false)}
           onRemoveFromWishlist={handleToggleWishlist}
           onAddToCart={handleAddToCart}
@@ -1008,7 +1041,7 @@ function App() {
       {isCheckoutOpen && (
         <CheckoutModal
           isOpen={true}
-          cart={cart}
+          cart={visibleCart}
           currentUser={currentUser}
           onClose={() => setIsCheckoutOpen(false)}
           onOrderPlaced={handleOrderPlaced}
@@ -1031,10 +1064,10 @@ function App() {
         <QuickViewModal
           isOpen={true}
           product={quickViewProduct}
-          isLoggedIn={Boolean(currentUser)}
+          isLoggedIn={canSeeDiscounts}
           onClose={() => setQuickViewProduct(null)}
           onAddToCart={handleAddToCart}
-          isWishlisted={wishlist.some((item) => item.id === quickViewProduct.id)}
+          isWishlisted={visibleWishlist.some((item) => String(item.id) === String(quickViewProduct.id))}
           onToggleWishlist={handleToggleWishlist}
           onOpenCart={() => setIsCartOpen(true)}
         />

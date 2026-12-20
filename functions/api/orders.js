@@ -1,4 +1,4 @@
-import { isSameOrigin } from "../_shared/auth.js";
+import { getCustomerSession, isAdmin, isSameOrigin } from "../_shared/auth.js";
 import { jsonResponse, requireAdmin } from "../_shared/http.js";
 
 const field = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -29,13 +29,20 @@ export async function onRequestGet(context) {
     }
   }
 
-  const denied = await requireAdmin(context.request, context.env);
-  if (denied) return denied;
   const db = context.env.DB;
   if (!db) return jsonResponse({ error: "Database binding DB not found" }, 500);
 
   try {
-    const { results } = await db.prepare("SELECT * FROM orders ORDER BY createdAt DESC LIMIT 1000").all();
+    const adminAuthenticated = await isAdmin(context.request, context.env);
+    const customer = adminAuthenticated ? null : await getCustomerSession(context.request, context.env);
+    if (!adminAuthenticated && !customer) {
+      const denied = await requireAdmin(context.request, context.env);
+      if (denied) return denied;
+    }
+    const query = customer
+      ? db.prepare("SELECT * FROM orders WHERE customerId = ? ORDER BY createdAt DESC LIMIT 1000").bind(customer.id)
+      : db.prepare("SELECT * FROM orders ORDER BY createdAt DESC LIMIT 1000");
+    const { results } = await query.all();
     const orders = results.map(row => ({
       ...row,
       items: typeof row.items === "string" ? JSON.parse(row.items || "[]") : (row.items || []),
@@ -94,6 +101,17 @@ export async function onRequestPost(context) {
     return jsonResponse({ success: false, error: "Kufiri i sasisë në shportë u tejkalua." }, 400);
   }
 
+  let customer;
+  let canSeeDiscounts;
+  try {
+    const adminAuthenticated = await isAdmin(context.request, context.env);
+    customer = adminAuthenticated ? null : await getCustomerSession(context.request, context.env);
+    canSeeDiscounts = adminAuthenticated || Boolean(customer);
+  } catch (error) {
+    console.error("Could not verify customer pricing session", error);
+    return jsonResponse({ success: false, error: "Çmimet nuk mund të verifikoheshin. Provoni përsëri." }, 500);
+  }
+
   const products = await Promise.all([...quantities.keys()].map(id =>
     db.prepare("SELECT id, name, price, oldPrice, image, stock FROM products WHERE id = ?").bind(id).first()
   ));
@@ -114,7 +132,9 @@ export async function onRequestPost(context) {
     id: String(product.id),
     name: String(product.name),
     image: String(product.image || ""),
-    price: Number(product.price),
+    price: Number(canSeeDiscounts || Number(product.oldPrice) <= Number(product.price)
+      ? product.price
+      : product.oldPrice),
     quantity: quantities.get(String(product.id)),
   }));
   const subtotal = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
@@ -125,6 +145,7 @@ export async function onRequestPost(context) {
   const newOrder = {
     orderId,
     ...order,
+    customerId: customer?.id || null,
     items,
     total,
     status: "pending",
@@ -135,11 +156,11 @@ export async function onRequestPost(context) {
 
   try {
     await db.prepare(`
-      INSERT INTO orders (orderId, name, surname, email, phone, address, city, items, total, status, transportCompany, paymentMethod, createdAt)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', 'cod', ?)
+      INSERT INTO orders (orderId, name, surname, email, phone, address, city, items, total, status, transportCompany, paymentMethod, createdAt, customerId)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', 'cod', ?, ?)
     `).bind(
       orderId, order.name, order.surname, order.email, order.phone, order.address,
-      order.city, JSON.stringify(items), total, createdAt
+      order.city, JSON.stringify(items), total, createdAt, customer?.id || null
     ).run();
     let stock = {};
     try {

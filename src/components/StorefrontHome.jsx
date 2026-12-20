@@ -13,77 +13,54 @@ const CATEGORY_IMAGES = {
 
 const HERO_SCENES = [
   {
-    title: 'Kuzhinë & lodra',
-    eyebrow: 'IDE PËR SHTËPINË DHE FAMILJEN',
+    title: 'Lodra & kuzhinë',
+    eyebrow: 'IDE TË PËRZGJEDHURA PËR PËRDITSHMËRINË',
     items: [
       {
         title: 'Lodra',
-        terms: ['toy', 'toys', 'lodra', 'loder', 'kukull', 'lego', 'pelush'],
+        note: 'Ngjyra dhe lojë',
+        alt: 'Lodra shumëngjyrëshe për fëmijë',
         image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=700&q=80'
       },
       {
         title: 'Kuzhina',
-        terms: ['kitchen', 'kuzhin', 'tenxhere', 'tigan', 'gatim', 'pjat', 'enesh'],
+        note: 'Gatim më praktik',
+        alt: 'Pajisje dhe aksesorë kuzhine',
         image: CATEGORY_IMAGES.kitchen
       },
       {
-        title: 'Tavolina',
-        terms: ['dining', 'tavolin', 'servirje', 'pjat', 'tryez'],
+        title: 'Tryeza',
+        note: 'Detaje për shtëpinë',
+        alt: 'Ide për tryezën dhe ambientin e shtëpisë',
         image: CATEGORY_IMAGES.dining
       }
     ]
   },
   {
-    title: 'Shkollë, zyrë & lule',
-    eyebrow: 'ZGJEDHJE PËR ÇDO HAPËSIRË',
+    title: 'Shkollë, zyrë & vazo',
+    eyebrow: 'INSPIRIM PËR MËSIM, PUNË DHE SHTËPI',
     items: [
       {
-        title: 'Shkolla',
-        terms: ['school', 'shkoll', 'stationery', 'stacioner', 'fletore', 'laps', 'backpack', 'cante', 'notebook', 'pencil'],
+        title: 'Pajisje shkollore',
+        note: 'Gati për mësim',
+        alt: 'Pajisje shkollore dhe fletore',
         image: 'https://images.unsplash.com/photo-1453738773917-9c3eff1db985?auto=format&fit=crop&w=700&q=80'
       },
       {
         title: 'Zyra',
-        terms: ['office', 'zyre', 'desk', 'stationery', 'stacioner', 'laptop', 'monitor', 'tavoline pune'],
+        note: 'Hapësirë produktive',
+        alt: 'Hapësirë pune dhe pajisje zyre',
         image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=700&q=80'
       },
       {
         title: 'Vazo & lule',
-        terms: ['vaze', 'vazo', 'flower', 'lule', 'plant', 'bime', 'flowerpot', 'flower pot', 'decor'],
-        image: CATEGORY_IMAGES.decor
+        note: 'Gjelbërim në shtëpi',
+        alt: 'Vazo dhe bimë dekorative',
+        image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=700&q=80'
       }
     ]
   }
 ];
-
-function normalizeText(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
-
-function findSceneProduct(item, products, categories) {
-  return products.find((product) => {
-    if (Number(product.stock) <= 0) return false;
-    const category = categories.find((candidate) => String(candidate.id) === String(product.category));
-    const productText = normalizeText([
-      product.name,
-      product.sku,
-      product.category,
-      category?.name,
-      product.description
-    ].join(' '));
-    return item.terms.some((term) => productText.includes(normalizeText(term)));
-  });
-}
-
-function findSceneCategory(item, categories) {
-  return categories.find((category) => {
-    const categoryText = normalizeText(`${category.id} ${category.name}`);
-    return item.terms.some((term) => categoryText.includes(normalizeText(term)));
-  });
-}
 
 function getNewestProducts(products) {
   return [...products].sort((a, b) => {
@@ -206,38 +183,18 @@ export default function StorefrontHome({
           </div>
         </div>
         <div className="storefront-hero-scene-products">
-          {scene.items.map((item) => {
-            const product = findSceneProduct(item, products, categories);
-            const category = product
-              ? categories.find((candidate) => String(candidate.id) === String(product.category))
-              : findSceneCategory(item, categories);
-            const image = product?.image || category?.image || item.image;
-            const label = product?.name || item.title;
-            const handleSelect = () => {
-              if (product) onQuickView(product);
-              else if (category) onSelectCategory(category.id);
-              else onShowAll();
-            };
-
-            return (
-              <button
-                type="button"
-                className={`storefront-hero-scene-product ${product ? 'has-live-product' : 'is-category-promo'}`}
-                key={item.title}
-                onClick={handleSelect}
-                aria-label={product ? `Shiko ${product.name}` : `Shfleto produktet: ${item.title}`}
-              >
+          {scene.items.map((item) => (
+              <div className="storefront-hero-scene-product" key={item.title}>
                 <span className="storefront-hero-scene-image">
-                  <img src={image} alt="" />
-                  <span className="storefront-hero-scene-category">{category?.name || item.title}</span>
+                  <img src={item.image} alt={item.alt} />
+                  <span className="storefront-hero-scene-category">{item.note}</span>
                 </span>
                 <span className="storefront-hero-scene-product-info">
-                  <strong>{label}</strong>
-                  <small>{product ? `€${Number(product.price).toFixed(2)} · Shiko produktin` : 'Shfleto produktet'}</small>
+                  <strong>{item.title}</strong>
+                  <small>Ide për çdo ditë</small>
                 </span>
-              </button>
-            );
-          })}
+              </div>
+            ))}
         </div>
         <div className="storefront-hero-scene-dots" aria-label="Zgjidh koleksionin">
           {HERO_SCENES.map((scene, index) => (
