@@ -8710,12 +8710,19 @@ body {
 
 .customer-store .mz-cats-section {
   width: min(100% - 48px, 1280px);
-  margin: 66px auto 0;
+  margin: 48px auto 0;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid #f0ded1;
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(244, 191, 157, 0.24), transparent 42%),
+    linear-gradient(135deg, #fffaf5 0%, #fff4eb 100%);
+  box-shadow: 0 14px 36px rgba(111, 75, 52, 0.06);
 }
 
 .customer-store .mz-cats-header {
   align-items: flex-end;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .customer-store .mz-cats-title,
@@ -8724,6 +8731,16 @@ body {
   font-size: clamp(1.45rem, 2.1vw, 1.85rem);
   font-weight: 650;
   letter-spacing: -0.045em;
+}
+
+.customer-store .mz-cats-title::after {
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--store-accent);
+  content: "";
 }
 
 .customer-store .mz-cats-viewall {
@@ -8746,33 +8763,35 @@ body {
 
 .customer-store .mz-cat-card {
   position: relative;
-  height: 210px;
-  min-height: 205px;
+  height: 220px;
+  min-height: 210px;
   overflow: hidden;
-  border: 0;
-  border-radius: 18px;
-  background: #e9e6de;
-  box-shadow: 0 5px 16px rgba(38, 55, 46, 0.06);
+  border: 1px solid rgba(167, 107, 76, 0.15);
+  border-radius: 20px;
+  background: #fffaf5;
+  box-shadow: 0 5px 16px rgba(111, 75, 52, 0.08);
   isolation: isolate;
 }
 
 .customer-store .mz-cat-card::after {
   position: absolute;
   z-index: 0;
-  background: linear-gradient(180deg, transparent 38%, rgba(20, 31, 25, 0.68) 100%);
+  background: linear-gradient(180deg, transparent 35%, rgba(52, 37, 28, 0.48) 100%);
   content: "";
   inset: 0;
   pointer-events: none;
 }
 
 .customer-store .mz-cat-card:hover {
-  box-shadow: 0 14px 28px rgba(38, 55, 46, 0.16);
-  transform: translateY(-4px);
+  border-color: rgba(211, 75, 19, 0.4);
+  box-shadow: 0 14px 28px rgba(111, 75, 52, 0.16);
+  transform: translateY(-5px);
 }
 
 .customer-store .mz-cat-card.selected {
   outline: 3px solid var(--store-green);
   outline-offset: 3px;
+  box-shadow: 0 10px 24px rgba(211, 75, 19, 0.14);
 }
 
 .customer-store .mz-cat-img {
@@ -8793,23 +8812,41 @@ body {
 .customer-store .mz-cat-label {
   position: absolute;
   z-index: 1;
-  right: 14px;
-  bottom: 15px;
-  left: 14px;
-  color: white;
-  border: 0;
-  background: transparent;
+  right: auto;
+  bottom: 13px;
+  left: 13px;
+  max-width: calc(100% - 26px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  background: rgba(255, 250, 245, 0.95);
+  color: var(--store-ink);
   font-size: 0.95rem;
   font-weight: 700;
-  padding: 0;
-  text-align: left;
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.28);
+  padding: 8px 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(52, 37, 28, 0.12);
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.customer-store .mz-cat-card:hover .mz-cat-label {
+  background: var(--store-accent);
+  color: #fff;
 }
 
 .customer-store .mz-home-section,
 .customer-store .mz-why-section {
   width: min(100% - 48px, 1280px);
-  margin-top: 72px;
+  margin-top: 48px;
+}
+
+.customer-store .mz-home-section:not(.mz-home-offers-bg) {
+  padding: 30px;
+  border: 1px solid #f0e2d7;
+  border-radius: 28px;
+  background: #fffaf6;
+  box-shadow: 0 12px 30px rgba(111, 75, 52, 0.045);
 }
 
 .customer-store .mz-section-header {
@@ -8844,7 +8881,7 @@ body {
 .customer-store .mz-pcard-img-wrap {
   height: clamp(190px, 22vw, 260px);
   overflow: hidden;
-  background: #f2f0e9;
+  background: #fff4eb;
 }
 
 .customer-store .mz-pcard-img {
@@ -8929,9 +8966,9 @@ body {
 
 .customer-store .mz-home-offers-bg {
   padding: 30px;
-  border: 1px solid #e4e6d9;
+  border: 1px solid #f0d7c8;
   border-radius: 22px;
-  background: #f0f1e9;
+  background: linear-gradient(135deg, #fff2e8, #fbe8dc);
 }
 
 .customer-store .mz-why-inner {
@@ -9281,9 +9318,10 @@ body {
   }
 
   .customer-store .mz-cat-label {
-    right: 10px;
+    right: auto;
     bottom: 12px;
     left: 10px;
+    max-width: calc(100% - 20px);
     font-size: 0.82rem;
   }
 
