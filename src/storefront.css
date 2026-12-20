@@ -812,6 +812,19 @@
   .customer-store .store-footer-column > span { font-size: 9px; }
 }
 
+@media (max-width: 360px) {
+  .customer-store .store-utility-bar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    justify-content: space-between;
+    min-height: 0;
+    padding: 6px 12px;
+  }
+  .customer-store .store-utility-bar > span { flex: 1; min-width: 0; text-align: left; }
+  .customer-store .store-utility-bar > button { align-self: center; flex: 0 0 auto; position: static; right: auto; white-space: nowrap; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .customer-store *,
   .customer-store *::before,

@@ -101,7 +101,7 @@ export default function QuickViewModal({
               </div>
               <div className="qv-perk-item">
                 <PackageCheck size={18} />
-                <span>Ndiq përditësimet e porosisë online</span>
+                <span>Shiko përditësimet e porosisë në internet</span>
               </div>
             </div>
           </div>

@@ -155,9 +155,6 @@ export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUs
                   </div>
                 ))}
               </div>
-              {trackingOrder.transportCompany && (
-                <p className="transport-info-client">Transportuesi: <strong>{trackingOrder.transportCompany}</strong></p>
-              )}
               <div className="client-order-total">Totali: <strong>€{Number(trackingOrder.total).toFixed(2)}</strong></div>
             </div>
           )}
@@ -243,9 +240,6 @@ export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUs
                       <div>
                         <strong>Kujdes: Porosia juaj po vjen!</strong>
                         <p>Korrieri i MixZone është rrugës drejt adresës: <b>{order.address}, {order.city}</b>. Mbani telefonin hapur ({order.phone}).</p>
-                        {order.transportCompany && (
-                          <p className="transport-info-client">🚚 Transportohet nga: <strong>{order.transportCompany}</strong></p>
-                        )}
                       </div>
                     </div>
                   )}

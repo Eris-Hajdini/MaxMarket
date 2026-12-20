@@ -138,7 +138,7 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
     <div className="storefront-home">
       <section className="storefront-hero" aria-labelledby="storefront-hero-title">
         <div className="storefront-hero-copy">
-          <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · LIVING, MADE EASY</div>
+          <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · JETESA MË E LEHTË</div>
           <h1 id="storefront-hero-title">Shfleto sipas<br /><span>kategorisë.</span></h1>
           <p>Zgjidh një kategori dhe gjej shpejt atë që të duhet.</p>
         </div>

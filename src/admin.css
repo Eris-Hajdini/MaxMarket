@@ -1207,23 +1207,6 @@
   color: #15803d;
 }
 
-/* Transport Selector inside Modal */
-.transport-modal-section {
-  margin: 16px 0;
-}
-
-.transport-modal-select {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 0.92rem;
-  background: #ffffff;
-  cursor: pointer;
-  margin-top: 6px;
-}
-
 /* ── RESPONSIVE MEDIA QUERIES FOR ALL DEVICES ── */
 
 /* Laptop & Medium Screens (< 1280px) */

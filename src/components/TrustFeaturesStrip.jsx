@@ -12,7 +12,7 @@ export default function TrustFeaturesStrip() {
             </div>
             <div className="trust-text-wrap">
               <h4 className="trust-title">Dërgesë në Kosovë</h4>
-              <p className="trust-desc">Porosit online nga kudo</p>
+              <p className="trust-desc">Porosit në internet nga kudo</p>
             </div>
           </div>
 
@@ -36,7 +36,7 @@ export default function TrustFeaturesStrip() {
             </div>
             <div className="trust-text-wrap">
               <h4 className="trust-title">Ndiq porosinë</h4>
-              <p className="trust-desc">Kontrollo përditësimet online</p>
+              <p className="trust-desc">Kontrollo përditësimet në internet</p>
             </div>
           </div>
         </div>

@@ -29,14 +29,6 @@ import DiscountModal from './DiscountModal';
 import '../admin.css';
 import { prepareImageUpload } from '../utils/imageUpload';
 
-const TRANSPORT_COMPANIES = [
-  { value: '', label: '— Zgjidh Kompaninë —' },
-  { value: 'Posta', label: '🏛️ Posta' },
-  { value: 'Mikmik', label: '🚐 Mikmik' },
-  { value: 'Posta e shpejtë', label: '⚡ Posta e shpejtë' },
-  { value: 'PostaCheetah', label: '🐆 PostaCheetah' },
-];
-
 const getCategoryName = (categoryId, categories) =>
   categories.find((category) => String(category.id) === String(categoryId))?.name || categoryId;
 
@@ -46,7 +38,6 @@ export default function AdminDashboard({
   categories,
   onUpdateStatus,
   onDeleteOrder,
-  onUpdateTransport,
   onAddProduct,
   onEditProduct,
   onOpenProductSelector,
@@ -278,7 +269,7 @@ export default function AdminDashboard({
       if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
       return `"${text.replaceAll('"', '""')}"`;
     };
-    const headers = ['ID e porosisë', 'Data', 'Emri', 'Mbiemri', 'Email', 'Telefoni', 'Adresa', 'Qyteti', 'Artikujt', 'Totali (EUR)', 'Statusi', 'Kompania e transportit'];
+    const headers = ['ID e porosisë', 'Data', 'Emri', 'Mbiemri', 'Email', 'Telefoni', 'Adresa', 'Qyteti', 'Artikujt', 'Totali (EUR)', 'Statusi'];
     const rows = visibleOrders.map((order) => [
       order.orderId,
       order.createdAt,
@@ -291,7 +282,6 @@ export default function AdminDashboard({
       (order.items || []).map((item) => `${item.quantity} x ${item.name} (€${Number(item.price).toFixed(2)})`).join('; '),
       Number(order.total || 0).toFixed(2),
       order.status === 'completed' ? 'Përfunduar' : order.status === 'on_the_way' ? 'Në dërgesë' : 'Në pritje',
-      order.transportCompany
     ]);
     const content = `\uFEFF${[headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
@@ -307,14 +297,6 @@ export default function AdminDashboard({
     const saved = await onUpdateStatus(orderId, newStatus);
     if (saved && selectedOrderForAction && selectedOrderForAction.orderId === orderId) {
       setSelectedOrderForAction(prev => ({ ...prev, status: newStatus }));
-    }
-  };
-
-  // Handle transport company update
-  const handleSetTransport = async (orderId, company) => {
-    const saved = await onUpdateTransport(orderId, company);
-    if (saved && selectedOrderForAction && selectedOrderForAction.orderId === orderId) {
-      setSelectedOrderForAction(prev => ({ ...prev, transportCompany: company }));
     }
   };
 
@@ -912,7 +894,6 @@ export default function AdminDashboard({
                       <th>Kontakt & Qyteti</th>
                       <th>Artikujt e Porositur</th>
                       <th>Statusi</th>
-                      <th>Kompania e Transportit</th>
                       <th>Totali</th>
                       <th>Veprime</th>
                     </tr>
@@ -920,13 +901,13 @@ export default function AdminDashboard({
                   <tbody>
                     {orders.length === 0 ? (
                       <tr>
-                        <td colSpan="8" style={{ textAlign: 'center', padding: '38px', color: '#64748b' }}>
+                        <td colSpan="7" style={{ textAlign: 'center', padding: '38px', color: '#64748b' }}>
                           Nuk ka asnjë porosi të regjistruar në dyqan.
                         </td>
                       </tr>
                     ) : (
                       visibleOrders.length === 0 ? (
-                        <tr><td colSpan="8" style={{ textAlign: 'center', padding: '38px', color: '#64748b' }}>Nuk u gjet asnjë porosi për këtë filtër.</td></tr>
+                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '38px', color: '#64748b' }}>Nuk u gjet asnjë porosi për këtë filtër.</td></tr>
                       ) : visibleOrders.map((order) => (
                           <tr key={order.orderId}>
                             <td><strong>{order.orderId}</strong></td>
@@ -967,24 +948,6 @@ export default function AdminDashboard({
                               <span className={`status-pill-badge ${order.status === 'completed' ? 'delivered' : order.status === 'on_the_way' ? 'processing' : 'pending'}`}>
                                 {order.status === 'completed' ? 'Përfunduar' : order.status === 'on_the_way' ? 'Në dërgesë' : 'Në pritje'}
                               </span>
-                            </td>
-                            <td>
-                              <select
-                                value={order.transportCompany || ''}
-                                onChange={(e) => handleSetTransport(order.orderId, e.target.value)}
-                                style={{
-                                  padding: '6px 10px',
-                                  borderRadius: '8px',
-                                  border: '1px solid #cbd5e1',
-                                  background: '#ffffff',
-                                  fontSize: '0.82rem',
-                                  fontWeight: '600'
-                                }}
-                              >
-                                {TRANSPORT_COMPANIES.map(c => (
-                                  <option key={c.value} value={c.value}>{c.label}</option>
-                                ))}
-                              </select>
                             </td>
                             <td><strong>€{Number(order.total || 0).toFixed(2)}</strong></td>
                             <td>
@@ -2019,22 +1982,6 @@ export default function AdminDashboard({
               >
                 <CheckCircle2 size={14} /> Kompletuar
               </button>
-            </div>
-
-            {/* Transport Company Selector */}
-            <div className="transport-modal-section">
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#475569' }}>
-                Kompania e Transportit:
-              </label>
-              <select
-                className="transport-modal-select"
-                value={selectedOrderForAction.transportCompany || ''}
-                onChange={(e) => handleSetTransport(selectedOrderForAction.orderId, e.target.value)}
-              >
-                {TRANSPORT_COMPANIES.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
