@@ -774,6 +774,7 @@ function App() {
               <StorefrontHome
                 products={visibleProducts}
                 categories={categoriesList}
+                onQuickView={setQuickViewProduct}
                 onSelectCategory={(categoryId) => {
                   setActiveCategory(categoryId);
                   setSearchQuery('');

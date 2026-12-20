@@ -234,15 +234,15 @@
     radial-gradient(ellipse at 86% 20%, rgba(237, 151, 94, .22), transparent 34%),
     linear-gradient(120deg, #fffaf5 0%, #fff4e9 55%, #ffead8 100%);
   display: grid;
-  gap: 0;
-  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(32px, 7vw, 100px);
+  grid-template-columns: minmax(0, .9fr) minmax(400px, 1.1fr);
   margin: 0 auto;
   max-width: 1640px;
-  min-height: 0;
-  padding: 42px clamp(28px, 4vw, 64px) 20px;
+  min-height: 560px;
+  padding: 56px clamp(28px, 4vw, 64px) 60px;
 }
 
-.customer-store .storefront-hero-copy { max-width: 800px; padding: 0; }
+.customer-store .storefront-hero-copy { max-width: 590px; padding: 12px 0 22px; }
 .customer-store .storefront-hero-eyebrow,
 .customer-store .storefront-kicker {
   color: #a94c22;
@@ -682,7 +682,7 @@
   .customer-store .store-header-primary { gap: 17px; grid-template-columns: 145px minmax(180px, 1fr) auto; }
   .customer-store .store-brand img { max-width: 140px; }
   .customer-store .store-header-actions { gap: 12px; }
-  .customer-store .storefront-hero { gap: 0; grid-template-columns: minmax(0, 1fr); padding-left: 5vw; padding-right: 5vw; }
+  .customer-store .storefront-hero { gap: 34px; grid-template-columns: minmax(0, .92fr) minmax(340px, 1.08fr); padding-left: 5vw; padding-right: 5vw; }
   .customer-store .storefront-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .customer-store .storefront-product-grid,
   .customer-store .clean-products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
