@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight, ArrowUpRight, BadgeCheck, PackageCheck, Sparkles, Truck } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, PackageCheck, Sparkles, Truck } from 'lucide-react';
 import ProductCard from './ProductCard';
 
 const CATEGORY_IMAGES = {
@@ -10,6 +10,80 @@ const CATEGORY_IMAGES = {
   decor: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=800&q=80',
   home: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'
 };
+
+const HERO_SCENES = [
+  {
+    title: 'Kuzhinë & lodra',
+    eyebrow: 'IDE PËR SHTËPINË DHE FAMILJEN',
+    items: [
+      {
+        title: 'Lodra',
+        terms: ['toy', 'toys', 'lodra', 'loder', 'kukull', 'lego', 'pelush'],
+        image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        title: 'Kuzhina',
+        terms: ['kitchen', 'kuzhin', 'tenxhere', 'tigan', 'gatim', 'pjat', 'enesh'],
+        image: CATEGORY_IMAGES.kitchen
+      },
+      {
+        title: 'Tavolina',
+        terms: ['dining', 'tavolin', 'servirje', 'pjat', 'tryez'],
+        image: CATEGORY_IMAGES.dining
+      }
+    ]
+  },
+  {
+    title: 'Shkollë, zyrë & lule',
+    eyebrow: 'ZGJEDHJE PËR ÇDO HAPËSIRË',
+    items: [
+      {
+        title: 'Shkolla',
+        terms: ['school', 'shkoll', 'stationery', 'stacioner', 'fletore', 'laps', 'backpack', 'cante', 'notebook', 'pencil'],
+        image: 'https://images.unsplash.com/photo-1453738773917-9c3eff1db985?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        title: 'Zyra',
+        terms: ['office', 'zyre', 'desk', 'stationery', 'stacioner', 'laptop', 'monitor', 'tavoline pune'],
+        image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        title: 'Vazo & lule',
+        terms: ['vaze', 'vazo', 'flower', 'lule', 'plant', 'bime', 'flowerpot', 'flower pot', 'decor'],
+        image: CATEGORY_IMAGES.decor
+      }
+    ]
+  }
+];
+
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function findSceneProduct(item, products, categories) {
+  return products.find((product) => {
+    if (Number(product.stock) <= 0) return false;
+    const category = categories.find((candidate) => String(candidate.id) === String(product.category));
+    const productText = normalizeText([
+      product.name,
+      product.sku,
+      product.category,
+      category?.name,
+      product.description
+    ].join(' '));
+    return item.terms.some((term) => productText.includes(normalizeText(term)));
+  });
+}
+
+function findSceneCategory(item, categories) {
+  return categories.find((category) => {
+    const categoryText = normalizeText(`${category.id} ${category.name}`);
+    return item.terms.some((term) => categoryText.includes(normalizeText(term)));
+  });
+}
 
 function getNewestProducts(products) {
   return [...products].sort((a, b) => {
@@ -59,8 +133,38 @@ export default function StorefrontHome({
     .filter((product) => Number(product.oldPrice) > Number(product.price))
     .sort((a, b) => (Number(b.oldPrice) - Number(b.price)) - (Number(a.oldPrice) - Number(a.price)));
   const newestProducts = getNewestProducts(products);
-  const heroProduct = featuredProducts[0] || products[0];
-  const secondaryHeroProduct = featuredProducts.find((product) => String(product.id) !== String(heroProduct?.id));
+  const [activeSceneIndex, setActiveSceneIndex] = useState(0);
+  const [outgoingSceneIndex, setOutgoingSceneIndex] = useState(null);
+  const [isSceneTransitioning, setIsSceneTransitioning] = useState(false);
+  const activeSceneRef = useRef(0);
+  const isSceneTransitioningRef = useRef(false);
+  const transitionTimeout = useRef(null);
+
+  const changeScene = useCallback((direction) => {
+    if (isSceneTransitioningRef.current) return;
+    const currentIndex = activeSceneRef.current;
+    const nextIndex = (currentIndex + direction + HERO_SCENES.length) % HERO_SCENES.length;
+    if (nextIndex === currentIndex) return;
+
+    isSceneTransitioningRef.current = true;
+    setIsSceneTransitioning(true);
+    activeSceneRef.current = nextIndex;
+    setOutgoingSceneIndex(currentIndex);
+    setActiveSceneIndex(nextIndex);
+    transitionTimeout.current = window.setTimeout(() => {
+      setOutgoingSceneIndex(null);
+      isSceneTransitioningRef.current = false;
+      setIsSceneTransitioning(false);
+    }, 1000);
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => changeScene(1), 10_000);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(transitionTimeout.current);
+    };
+  }, [changeScene]);
 
   const scrollToCategories = () => {
     document.getElementById('store-categories')?.scrollIntoView({ behavior: 'smooth' });
@@ -76,6 +180,81 @@ export default function StorefrontHome({
       onQuickView={onQuickView}
     />
   );
+
+  const renderHeroScene = (sceneIndex, animationClass) => {
+    const scene = HERO_SCENES[sceneIndex];
+    return (
+      <div
+        className={`storefront-hero-scene ${animationClass}`}
+        key={scene.title}
+        aria-hidden={animationClass === 'is-exiting'}
+        inert={animationClass === 'is-exiting'}
+      >
+        <div className="storefront-hero-scene-heading">
+          <div>
+            <span>{scene.eyebrow}</span>
+            <h2>{scene.title}</h2>
+          </div>
+          <div className="storefront-hero-carousel-controls">
+            <span>{String(sceneIndex + 1).padStart(2, '0')} / {String(HERO_SCENES.length).padStart(2, '0')}</span>
+            <button type="button" onClick={() => changeScene(-1)} disabled={isSceneTransitioning} aria-label="Koleksioni paraprak">
+              <ChevronLeft size={17} />
+            </button>
+            <button type="button" onClick={() => changeScene(1)} disabled={isSceneTransitioning} aria-label="Koleksioni tjetër">
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        </div>
+        <div className="storefront-hero-scene-products">
+          {scene.items.map((item) => {
+            const product = findSceneProduct(item, products, categories);
+            const category = product
+              ? categories.find((candidate) => String(candidate.id) === String(product.category))
+              : findSceneCategory(item, categories);
+            const image = product?.image || category?.image || item.image;
+            const label = product?.name || item.title;
+            const handleSelect = () => {
+              if (product) onQuickView(product);
+              else if (category) onSelectCategory(category.id);
+              else onShowAll();
+            };
+
+            return (
+              <button
+                type="button"
+                className={`storefront-hero-scene-product ${product ? 'has-live-product' : 'is-category-promo'}`}
+                key={item.title}
+                onClick={handleSelect}
+                aria-label={product ? `Shiko ${product.name}` : `Shfleto produktet: ${item.title}`}
+              >
+                <span className="storefront-hero-scene-image">
+                  <img src={image} alt="" />
+                  <span className="storefront-hero-scene-category">{category?.name || item.title}</span>
+                </span>
+                <span className="storefront-hero-scene-product-info">
+                  <strong>{label}</strong>
+                  <small>{product ? `€${Number(product.price).toFixed(2)} · Shiko produktin` : 'Shfleto produktet'}</small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="storefront-hero-scene-dots" aria-label="Zgjidh koleksionin">
+          {HERO_SCENES.map((scene, index) => (
+            <button
+              type="button"
+              key={scene.title}
+              className={index === sceneIndex ? 'active' : ''}
+              onClick={() => changeScene(index - sceneIndex)}
+              disabled={isSceneTransitioning}
+              aria-label={`Shfaq koleksionin: ${scene.title}`}
+              aria-current={index === sceneIndex ? 'true' : undefined}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="storefront-home">
@@ -99,51 +278,9 @@ export default function StorefrontHome({
           </div>
         </div>
 
-        <div className="storefront-hero-stage">
-          <div className="storefront-hero-orbit storefront-hero-orbit-one" />
-          <div className="storefront-hero-orbit storefront-hero-orbit-two" />
-          {heroProduct ? (
-            <button
-              type="button"
-              className="storefront-hero-main-product"
-              onClick={() => onQuickView(heroProduct)}
-              aria-label={`Shiko ${heroProduct.name}`}
-            >
-              <img src={heroProduct.image} alt="" />
-              <span className="storefront-hero-product-tag">
-                <Sparkles size={14} /> ZGJEDHJA E KLIENTËVE
-              </span>
-            </button>
-          ) : (
-            <img className="storefront-hero-empty-image" src="/mixzone-hero-products-transparent.png" alt="Produkte shtëpiake MixZone" />
-          )}
-          {heroProduct && (
-            <div className="storefront-hero-product-card">
-              <span className="storefront-hero-card-label">MË E PËLQYERA</span>
-              <strong>{heroProduct.name}</strong>
-              <div>
-                <span>€{Number(heroProduct.price).toFixed(2)}</span>
-                {Number(heroProduct.oldPrice) > Number(heroProduct.price) && <del>€{Number(heroProduct.oldPrice).toFixed(2)}</del>}
-              </div>
-              <button type="button" onClick={() => onQuickView(heroProduct)}>Shiko produktin <ArrowUpRight size={14} /></button>
-            </div>
-          )}
-          {secondaryHeroProduct && (
-            <button
-              type="button"
-              className="storefront-hero-secondary-product"
-              onClick={() => onQuickView(secondaryHeroProduct)}
-              aria-label={`Shiko ${secondaryHeroProduct.name}`}
-            >
-              <img src={secondaryHeroProduct.image} alt="" />
-              <span><small>EDHE KJO MUND TË PËLQEJË</small><strong>{secondaryHeroProduct.name}</strong></span>
-              <ArrowUpRight size={17} />
-            </button>
-          )}
-          <div className="storefront-hero-inventory">
-            <span>{products.length}</span>
-            <small>produkte<br />në dyqan</small>
-          </div>
+        <div className="storefront-hero-stage" role="group" aria-roledescription="carousel" aria-label="Koleksione produktesh">
+          {outgoingSceneIndex !== null && renderHeroScene(outgoingSceneIndex, 'is-exiting')}
+          {renderHeroScene(activeSceneIndex, 'is-current')}
         </div>
       </section>
 

@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { X, CheckCircle, Package, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, CheckCircle, Package, ArrowRight, LockKeyhole, Truck } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function CheckoutModal({ isOpen = true, onClose, cart, currentUser, onOrderPlaced, onViewMyOrders }) {
-  const [name, setName] = useState('');
-  const [surname, setSurname] = useState('');
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState(() => currentUser?.role !== 'admin' ? currentUser?.name || '' : '');
+  const [surname, setSurname] = useState(() => currentUser?.role !== 'admin' ? currentUser?.surname || '' : '');
+  const [email, setEmail] = useState(() => currentUser?.role !== 'admin' ? currentUser?.email || '' : '');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('Prishtinë');
@@ -14,14 +14,6 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
   const [createdOrder, setCreatedOrder] = useState(null);
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Auto-fill customer info if logged in
-  useEffect(() => {
-    if (currentUser && currentUser.role !== 'admin') {
-      if (currentUser.name && !name) setName(currentUser.name);
-      if (currentUser.email && !email) setEmail(currentUser.email);
-    }
-  }, [currentUser, isOpen]);
 
   if (!isOpen) return null;
 
@@ -53,11 +45,15 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
       const savedOrder = await onOrderPlaced(orderData);
       setCreatedOrder(savedOrder);
       setIsSuccess(true);
-      confetti({
-        particleCount: 80,
-        spread: 90,
-        origin: { y: 0.5 }
-      });
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 90,
+          origin: { y: 0.5 }
+        });
+      } catch (animationError) {
+        console.warn('Order was saved, but the confirmation animation failed:', animationError);
+      }
     } catch (error) {
       setSubmitError(error.message || 'Porosia nuk mund të ruhej. Kontrolloni stokun dhe provoni përsëri.');
     } finally {
@@ -66,6 +62,7 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
   };
 
   const handleReturnToWebsite = () => {
+    if (isSubmitting) return;
     setIsSuccess(false);
     onClose();
   };
@@ -80,40 +77,48 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
 
   return (
     <div className="checkout-backdrop" onClick={handleReturnToWebsite}>
-      <div className="checkout-modal-card" onClick={(e) => e.stopPropagation()}>
-        <button className="auth-close-btn" onClick={handleReturnToWebsite}>
+      <div className="checkout-modal-card" role="dialog" aria-modal="true" aria-labelledby="checkout-dialog-title" onClick={(e) => e.stopPropagation()}>
+        <button className="auth-close-btn" onClick={handleReturnToWebsite} disabled={isSubmitting} aria-label="Mbyll porosinë">
           <X size={20} />
         </button>
 
         {isSuccess ? (
-          <div
-            className="checkout-success-box"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              minHeight: '340px',
-              padding: '36px 24px',
-            }}
-          >
+          <div className="checkout-success-box">
             <div className="success-anim-icon">
-              <CheckCircle size={64} color="#2b8a3e" />
+              <CheckCircle size={42} />
             </div>
-            <h2>Porosia u Konfirmua me Sukses!</h2>
-            <p className="order-code-badge">Numri i Porosisë: <strong>{createdOrder?.orderId}</strong></p>
-            <p className="success-sub">Totali për pagesë në dorë: <strong>€{Number(createdOrder?.total || 0).toFixed(2)}</strong></p>
-            <p className="success-sub" style={{ maxWidth: '460px', margin: '10px auto 24px' }}>
-              Faleminderit <strong>{name} {surname}</strong>! Porosia juaj u ruajt. Mbajeni numrin e porosisë dhe telefonin për ta gjurmuar.
+            <span className="checkout-success-eyebrow">POROSIA U KONFIRMUA</span>
+            <h2 id="checkout-dialog-title">Faleminderit, {name}!</h2>
+            <p className="success-sub">
+              Porosia juaj u ruajt me sukses. Këtu janë të dhënat për ta gjurmuar dhe për ta pranuar.
             </p>
 
-            <div className="success-actions-row" style={{ justifyContent: 'center' }}>
-              <button className="view-my-order-btn" onClick={handleGoToMyOrders}>
+            <div className="success-details-summary">
+              <div className="summary-line">
+                <span>Numri i porosisë</span>
+                <strong className="success-order-code">{createdOrder?.orderId || '—'}</strong>
+              </div>
+              <div className="summary-line">
+                <span>Totali për pagesë</span>
+                <strong>€{Number(createdOrder?.total ?? total).toFixed(2)}</strong>
+              </div>
+              <div className="summary-line">
+                <span>Mënyra e pagesës</span>
+                <strong>Para në dorë gjatë pranimit</strong>
+              </div>
+            </div>
+
+            <div className="checkout-success-next-step">
+              <Package size={18} />
+              <span>Mbajeni numrin e porosisë dhe telefonin. Mund t'i përdorni për ta ndjekur statusin e dërgesës.</span>
+            </div>
+
+            <div className="success-actions-row">
+              <button type="button" className="view-my-order-btn" onClick={handleGoToMyOrders}>
                 <Package size={17} />
-                <span>Shiko tek Porositë e Mia</span>
+                <span>Ndiq porosinë</span>
               </button>
-              <button className="done-btn" onClick={handleReturnToWebsite}>
+              <button type="button" className="done-btn" onClick={handleReturnToWebsite}>
                 Kthehu në Dyqan
               </button>
             </div>
@@ -121,33 +126,38 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
         ) : (
           <div className="checkout-form-container">
             <div className="checkout-header">
-              <h2>Përfundo Porosinë</h2>
-              <p>Plotësoni të dhënat e sakta për dërgimin e pakos tek ju.</p>
+              <span className="checkout-pill"><LockKeyhole size={14} /> PËRFUNDIM I SIGURT</span>
+              <h2 id="checkout-dialog-title">Plotëso porosinë</h2>
+              <p>Shkruani të dhënat e kontaktit dhe adresën e dorëzimit.</p>
             </div>
 
             <div className="checkout-grid-layout">
-              {/* Form Side */}
               <form onSubmit={handleSubmit} className="checkout-form">
-                {submitError && <div className="clean-auth-alert error" role="alert">{submitError}</div>}
+                {submitError && <div className="clean-auth-alert error" role="alert" aria-live="polite">{submitError}</div>}
+                <div className="checkout-form-section-title"><span>01</span> Të dhënat e kontaktit</div>
                 <div className="form-grid-2">
                   <div className="form-group">
-                    <label>Emri *</label>
+                    <label htmlFor="checkout-name">Emri *</label>
                     <input
+                      id="checkout-name"
                       type="text"
                       placeholder="Emri"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
+                      autoComplete="given-name"
                       required
                     />
                   </div>
 
                   <div className="form-group">
-                    <label>Mbiemri *</label>
+                    <label htmlFor="checkout-surname">Mbiemri *</label>
                     <input
+                      id="checkout-surname"
                       type="text"
                       placeholder="Mbiemri"
                       value={surname}
                       onChange={(e) => setSurname(e.target.value)}
+                      autoComplete="family-name"
                       required
                     />
                   </div>
@@ -155,32 +165,37 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
 
                 <div className="form-grid-2">
                   <div className="form-group">
-                    <label>Email *</label>
+                    <label htmlFor="checkout-email">Email *</label>
                     <input
+                      id="checkout-email"
                       type="email"
                       placeholder="Email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
                       required
                     />
                   </div>
 
                   <div className="form-group">
-                    <label>Numri i Telefonit *</label>
+                    <label htmlFor="checkout-phone">Numri i telefonit *</label>
                     <input
+                      id="checkout-phone"
                       type="tel"
                       placeholder="Numri i telefonit"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
                       required
                     />
                   </div>
                 </div>
 
+                <div className="checkout-form-section-title"><span>02</span> Adresa e dorëzimit</div>
                 <div className="form-grid-2">
                   <div className="form-group">
-                    <label>Qyteti *</label>
-                    <select value={city} onChange={(e) => setCity(e.target.value)} required>
+                    <label htmlFor="checkout-city">Qyteti *</label>
+                    <select id="checkout-city" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" required>
                       <option value="Prishtinë">Prishtinë</option>
                       <option value="Prizren">Prizren</option>
                       <option value="Pejë">Pejë</option>
@@ -201,6 +216,7 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                       type="text"
                       value={otherCity}
                       onChange={(event) => setOtherCity(event.target.value)}
+                      autoComplete="address-level2"
                       maxLength={80}
                       required
                     />
@@ -208,58 +224,40 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                 )}
 
                 <div className="form-group">
-                  <label>Adresa e Plotë (Rruga, Numri, Kati) *</label>
+                  <label htmlFor="checkout-address">Adresa (rruga, numri, kati) *</label>
                   <input
+                    id="checkout-address"
                     type="text"
                     placeholder="Adresa"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
+                    autoComplete="street-address"
                     required
                   />
                 </div>
 
-                <p className="checkout-payment-note">Pagesa bëhet me para në dorë kur porosia dorëzohet.</p>
+                <p className="checkout-payment-note"><Truck size={16} /> Pagesa bëhet me para në dorë kur porosia dorëzohet.</p>
                 <button
                   type="submit"
                   className="confirm-order-submit-btn"
                   disabled={isSubmitting || cart.length === 0}
-                  style={{
-                    background: '#bd4d2e',
-                    color: '#ffffff',
-                    borderRadius: '10px',
-                    padding: '14px 20px',
-                    fontSize: '0.96rem',
-                    fontWeight: 700,
-                    boxShadow: '0 4px 12px rgba(189, 77, 46, 0.2)',
-                    marginTop: '4px',
-                  }}
                 >
-                  <span>{isSubmitting ? 'Duke ruajtur porosinë…' : `Konfirmo Porosinë (€${total.toFixed(2)})`}</span>
+                  <span>{isSubmitting ? 'Duke ruajtur porosinë…' : `Konfirmo porosinë · €${total.toFixed(2)}`}</span>
                   <ArrowRight size={18} />
                 </button>
               </form>
 
-              {/* Mini Cart Summary Side */}
-              <div
-                className="checkout-summary-side"
-                style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '14px',
-                  padding: '20px',
-                }}
-              >
-                <h4 style={{ margin: '0 0 14px', fontSize: '1rem', fontWeight: 700, color: '#0f172a', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0' }}>
-                  Përmbledhja ({cart.reduce((s, i) => s + i.quantity, 0)} artikuj)
-                </h4>
+              <aside className="checkout-summary-side" aria-label="Përmbledhja e porosisë">
+                <h4>Përmbledhja e porosisë <span>{cart.reduce((sum, item) => sum + item.quantity, 0)} artikuj</span></h4>
                 <div className="mini-cart-list">
                   {cart.map((item) => (
                     <div key={item.id} className="mini-item">
-                      <img src={item.image} alt={item.name} />
+                      <img src={item.image} alt="" />
                       <div className="mini-item-info">
                         <h5>{item.name}</h5>
-                        <span>{item.quantity} × €{item.price.toFixed(2)}</span>
+                        <span>{item.quantity} × €{Number(item.price).toFixed(2)}</span>
                       </div>
+                      <strong className="checkout-item-total">€{(Number(item.price) * item.quantity).toFixed(2)}</strong>
                     </div>
                   ))}
                 </div>
@@ -280,7 +278,7 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                     <span className="grand-price">€{total.toFixed(2)}</span>
                   </div>
                 </div>
-              </div>
+              </aside>
             </div>
           </div>
         )}
