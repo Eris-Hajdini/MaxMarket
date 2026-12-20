@@ -73,12 +73,13 @@ export default function AdminDashboard({
   const [editingForm, setEditingForm] = useState(() => ({
     topbarText: siteSettings?.topbarText !== undefined ? siteSettings.topbarText : 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
     heroBadge: siteSettings?.heroBadge !== undefined ? siteSettings.heroBadge : 'Koleksioni i Ri 2026 • MixZone',
-    heroTitle: siteSettings?.heroTitle !== undefined ? siteSettings.heroTitle : 'Gjithçka thelbësore\npër një shtëpi',
+    heroTitle: siteSettings?.heroTitle !== undefined ? siteSettings.heroTitle : 'Gjithçka\nthelbësore për\nnjë shtëpi',
     heroHighlight: siteSettings?.heroHighlight !== undefined ? siteSettings.heroHighlight : 'me stil',
     heroSubtitle: siteSettings?.heroSubtitle !== undefined ? siteSettings.heroSubtitle : 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
-    heroBtn1: siteSettings?.heroBtn1 !== undefined ? siteSettings.heroBtn1 : 'Eksploro koleksionin',
+    heroBtn1: siteSettings?.heroBtn1 !== undefined ? siteSettings.heroBtn1 : 'Bli tani',
     heroBtn2: siteSettings?.heroBtn2 !== undefined ? siteSettings.heroBtn2 : 'Shiko ofertat',
-    heroImage: siteSettings?.heroImage !== undefined ? siteSettings.heroImage : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
+    heroImage: siteSettings?.heroImageCustom && siteSettings.heroImage ? siteSettings.heroImage : '/mixzone-hero-products.png',
+    heroImageCustom: Boolean(siteSettings?.heroImageCustom),
     badgeTopEmoji: siteSettings?.badgeTopEmoji !== undefined ? siteSettings.badgeTopEmoji : '✨',
     badgeTopTitle: siteSettings?.badgeTopTitle !== undefined ? siteSettings.badgeTopTitle : 'Dizajn Modern',
     badgeTopSubtitle: siteSettings?.badgeTopSubtitle !== undefined ? siteSettings.badgeTopSubtitle : 'Elegancë & komoditet',
@@ -100,7 +101,9 @@ export default function AdminDashboard({
     if (siteSettings) {
       setEditingForm(prev => ({
         ...prev,
-        ...siteSettings
+        ...siteSettings,
+        heroImage: siteSettings.heroImageCustom && siteSettings.heroImage ? siteSettings.heroImage : '/mixzone-hero-products.png',
+        heroImageCustom: Boolean(siteSettings.heroImageCustom)
       }));
     }
   }, [siteSettings]);
@@ -110,7 +113,7 @@ export default function AdminDashboard({
     if (file) {
       try {
         const heroImage = await prepareImageUpload(file);
-        setEditingForm((prev) => ({ ...prev, heroImage }));
+        setEditingForm((prev) => ({ ...prev, heroImage, heroImageCustom: true }));
       } catch (error) {
         alert(error.message);
       }
@@ -1962,7 +1965,7 @@ export default function AdminDashboard({
                           style={{ width: '100%' }}
                           value={editingForm.heroImage?.startsWith('data:') ? '' : (editingForm.heroImage || '')}
                           placeholder="https://images.unsplash.com/..."
-                          onChange={(e) => setEditingForm(prev => ({ ...prev, heroImage: e.target.value }))}
+                          onChange={(e) => setEditingForm(prev => ({ ...prev, heroImage: e.target.value, heroImageCustom: true }))}
                         />
                       </div>
                     </div>
@@ -1985,7 +1988,7 @@ export default function AdminDashboard({
                           src={editingForm.heroImage} 
                           alt="Hero Preview" 
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85'; }}
+                          onError={(e) => { e.target.src = '/mixzone-hero-products.png'; }}
                         />
                       </div>
                       <button
@@ -1999,9 +2002,9 @@ export default function AdminDashboard({
                           fontWeight: '600',
                           cursor: 'pointer'
                         }}
-                        onClick={() => setEditingForm(prev => ({ ...prev, heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85' }))}
+                        onClick={() => setEditingForm(prev => ({ ...prev, heroImage: '/mixzone-hero-products.png', heroImageCustom: false }))}
                       >
-                        Rivendos foton origjinale
+                        Rivendos foton e produkteve
                       </button>
                     </div>
                   </div>
@@ -2507,12 +2510,13 @@ export default function AdminDashboard({
                       setEditingForm({
                         topbarText: 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
                         heroBadge: 'Koleksioni i Ri 2026 • MixZone',
-                        heroTitle: 'Gjithçka thelbësore\npër një shtëpi',
+                        heroTitle: 'Gjithçka\nthelbësore për\nnjë shtëpi',
                         heroHighlight: 'me stil',
                         heroSubtitle: 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
-                        heroBtn1: 'Eksploro koleksionin',
+                        heroBtn1: 'Bli tani',
                         heroBtn2: 'Shiko ofertat',
-                        heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
+                        heroImage: '/mixzone-hero-products.png',
+                        heroImageCustom: false,
                         badgeTopEmoji: '✨',
                         badgeTopTitle: 'Dizajn Modern',
                         badgeTopSubtitle: 'Elegancë & komoditet',

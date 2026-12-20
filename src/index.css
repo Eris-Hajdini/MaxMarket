@@ -8473,60 +8473,6 @@ body {
   color: var(--store-green-dark);
 }
 
-.customer-store .mz-store-search {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: clamp(190px, 20vw, 260px);
-  min-width: 0;
-  height: 43px;
-  padding: 0 8px 0 13px;
-  border: 1px solid var(--store-line);
-  border-radius: 999px;
-  background: #fff;
-  color: #80877f;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.customer-store .mz-store-search:focus-within {
-  border-color: #9baa91;
-  box-shadow: 0 0 0 3px rgba(49, 90, 69, 0.09);
-}
-
-.customer-store .mz-store-search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--store-ink);
-  font: inherit;
-  font-size: 0.83rem;
-}
-
-.customer-store .mz-store-search input::placeholder {
-  color: #92978f;
-}
-
-.customer-store .mz-store-search button {
-  display: grid;
-  width: 29px;
-  height: 29px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--store-green);
-  color: white;
-  cursor: pointer;
-  transition: background 160ms ease, transform 160ms ease;
-}
-
-.customer-store .mz-store-search button:hover {
-  background: var(--store-green-dark);
-  transform: translateX(1px);
-}
-
 .customer-store .mz-icons-wrap {
   gap: 5px;
 }
@@ -9179,14 +9125,6 @@ body {
     padding-bottom: 10px;
   }
 
-  .customer-store .mz-store-search {
-    order: 4;
-    width: 100%;
-    max-width: none;
-    height: 42px;
-    flex: 1 0 100%;
-  }
-
   .customer-store .mz-editorial-hero {
     width: min(100% - 32px, 720px);
   }
@@ -9465,19 +9403,6 @@ body {
 .customer-store .mz-nav-link.active {
   background: #fff0e6;
   color: var(--store-accent-dark);
-}
-
-.customer-store .mz-store-search:focus-within {
-  border-color: #e8a17e;
-  box-shadow: 0 0 0 3px rgba(211, 75, 19, 0.09);
-}
-
-.customer-store .mz-store-search button {
-  background: var(--store-accent);
-}
-
-.customer-store .mz-store-search button:hover {
-  background: var(--store-accent-dark);
 }
 
 .customer-store .mz-editorial-hero {

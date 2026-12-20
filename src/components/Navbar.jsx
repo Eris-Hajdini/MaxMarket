@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Search, ArrowRight, ShoppingBag, User, X, Menu, Heart, LogOut, PackageCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShoppingBag, User, X, Menu, Heart, LogOut, PackageCheck } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
 export default function Navbar({
@@ -10,9 +10,7 @@ export default function Navbar({
   currentUser = null,
   hasClientOrders = false,
   categories = [],
-  searchQuery = '',
   topbarText = '',
-  onSearchChange,
   onSelectCategory,
   activeCategory = 'all',
   currentPage = 'home',
@@ -27,19 +25,7 @@ export default function Navbar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const searchInputRef = useRef(null);
   const isAdmin = currentUser && currentUser.role === 'admin';
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === '/' && document.activeElement !== searchInputRef.current) {
-        e.preventDefault();
-        if (searchInputRef.current) searchInputRef.current.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   // When clicking Logo: return to Home page and scroll upfront to the very top
   const handleLogoClick = () => {
@@ -93,13 +79,6 @@ export default function Navbar({
     }
   };
 
-  const handleSearchSubmit = (event) => {
-    event.preventDefault();
-    setMobileMenuOpen(false);
-    if (onNavigatePage) onNavigatePage('products');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   return (
     <header className="mz-header mz-header-clean">
       {/* ── Single Clean Header Bar matching photo1: Logo (Left) | Kategoritë, Produktet, Ofertat, Kontakti (Center) | Icons (Right) ── */}
@@ -149,21 +128,6 @@ export default function Navbar({
               Kontakti
             </button>
           </nav>
-
-          <form className="mz-store-search" role="search" onSubmit={handleSearchSubmit}>
-            <Search size={17} aria-hidden="true" />
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={searchQuery}
-              onChange={(event) => onSearchChange && onSearchChange(event.target.value)}
-              placeholder="Kërko produkte..."
-              aria-label="Kërko produkte"
-            />
-            <button type="submit" aria-label="Shfaq rezultatet e kërkimit">
-              <ArrowRight size={16} />
-            </button>
-          </form>
 
           {/* User Account, Wishlist & Cart Icons on the far right */}
           <div className="mz-icons-wrap">

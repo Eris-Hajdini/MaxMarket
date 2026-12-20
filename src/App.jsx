@@ -53,9 +53,10 @@ const DEFAULT_SITE_SETTINGS = {
   heroTitle: 'Gjithçka\nthelbësore për\nnjë shtëpi',
   heroHighlight: 'me stil',
   heroSubtitle: 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
-  heroBtn1: 'Eksploro koleksionin',
+  heroBtn1: 'Bli tani',
   heroBtn2: 'Shiko ofertat',
-  heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
+  heroImage: '/mixzone-hero-products.png',
+  heroImageCustom: false,
   badgeTopEmoji: '✨',
   badgeTopTitle: 'Dizajn Modern',
   badgeTopSubtitle: 'Elegancë & komoditet',
@@ -723,9 +724,7 @@ function App() {
             currentUser={currentUser}
             hasClientOrders={hasClientOrders}
             categories={categoriesList}
-            searchQuery={searchQuery}
             topbarText={siteSettings.topbarText}
-            onSearchChange={setSearchQuery}
             activeCategory={activeCategory}
             currentPage={storePage}
             onNavigatePage={setStorePage}
@@ -767,7 +766,6 @@ function App() {
                 {/* Clean Hero Section with Frameless 10s Product Transition & Benefits */}
                 <CleanHero 
                   settings={siteSettings}
-                  products={productsList}
                   onQuickView={(p) => setQuickViewProduct(p)}
                   onShopNow={() => {
                     setActiveCategory('all');
