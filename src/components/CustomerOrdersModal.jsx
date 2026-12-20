@@ -1,8 +1,20 @@
 import React, { useState } from 'react';
-import { X, Truck, Package, Clock, CheckCircle2, MapPin, Calendar, Filter } from 'lucide-react';
+import { X, Truck, Package, Clock, CheckCircle2, MapPin, Calendar, Filter, Search } from 'lucide-react';
 
-export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUser }) {
+const formatOrderDate = (value) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? (value || 'Sot')
+    : date.toLocaleString('sq-AL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUser, onTrackOrder }) {
   const [filterStatus, setFilterStatus] = useState('all');
+  const [orderId, setOrderId] = useState('');
+  const [phone, setPhone] = useState('');
+  const [trackingOrder, setTrackingOrder] = useState(null);
+  const [trackingError, setTrackingError] = useState('');
+  const [isTracking, setIsTracking] = useState(false);
 
   if (!isOpen) return null;
 
@@ -23,6 +35,21 @@ export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUs
         ? completedOrders
         : pendingOrders;
 
+  const handleTrackSubmit = async (event) => {
+    event.preventDefault();
+    setTrackingError('');
+    setTrackingOrder(null);
+    setIsTracking(true);
+    try {
+      const result = await onTrackOrder(orderId.trim(), phone.trim());
+      setTrackingOrder(result);
+    } catch (error) {
+      setTrackingError(error.message || 'Porosia nuk mund të gjurmohej.');
+    } finally {
+      setIsTracking(false);
+    }
+  };
+
   return (
     <div className="add-product-backdrop" onClick={onClose}>
       <div className="customer-status-modal" onClick={(e) => e.stopPropagation()}>
@@ -35,7 +62,31 @@ export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUs
             <Package size={15} /> Porositë e Mia
           </div>
           <h2>Gjurmo Porositë Tuaja</h2>
-          <p>Filtroni dhe ndiqni statusin e dërgesave tuaja nga MixZone.</p>
+          <p>Kontrolloni përditësimet e dërgesës suaj në çdo kohë.</p>
+
+          <form onSubmit={handleTrackSubmit} className="customer-order-lookup">
+            <label htmlFor="track-order-id">Gjurmo porosinë me numrin e saj dhe telefonin</label>
+            <div className="customer-order-lookup-fields">
+              <input
+                id="track-order-id"
+                value={orderId}
+                onChange={(event) => setOrderId(event.target.value)}
+                placeholder="Numri i porosisë"
+                required
+              />
+              <input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="Telefoni gjatë porosisë"
+                required
+              />
+              <button type="submit" disabled={isTracking}>
+                <Search size={16} /> {isTracking ? 'Duke kërkuar…' : 'Gjurmo'}
+              </button>
+            </div>
+            {trackingError && <p className="customer-order-lookup-error" role="alert">{trackingError}</p>}
+          </form>
 
           {/* Customer Orders Filter Tabs */}
           <div className="orders-status-tabs client-filter-tabs">
@@ -74,6 +125,40 @@ export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUs
         </div>
 
         <div className="customer-orders-body">
+          {trackingOrder && (
+            <div className="client-order-tracker-card">
+              <div className="tracker-top-row">
+                <div>
+                  <span className="tracker-code">{trackingOrder.orderId}</span>
+                  <span className="tracker-date">
+                    <Calendar size={13} /> {formatOrderDate(trackingOrder.createdAt)}
+                  </span>
+                </div>
+                <div className="tracker-status-tag">
+                  {trackingOrder.status === 'completed' ? (
+                    <span className="completed-tag"><CheckCircle2 size={16} /> E Dorëzuar</span>
+                  ) : trackingOrder.status === 'on_the_way' ? (
+                    <span className="live-ontheway-tag"><Truck size={16} /> Rrugës te Ju</span>
+                  ) : (
+                    <span className="pending-tag"><Clock size={16} /> Në Përgatitje</span>
+                  )}
+                </div>
+              </div>
+              <div className="client-items-preview">
+                {trackingOrder.items?.map((item) => (
+                  <div key={item.id} className="client-item-line">
+                    <img src={item.image} alt={item.name} />
+                    <span>{item.quantity}× {item.name}</span>
+                    <strong>€{(item.price * item.quantity).toFixed(2)}</strong>
+                  </div>
+                ))}
+              </div>
+              {trackingOrder.transportCompany && (
+                <p className="transport-info-client">Transportuesi: <strong>{trackingOrder.transportCompany}</strong></p>
+              )}
+              <div className="client-order-total">Totali: <strong>€{Number(trackingOrder.total).toFixed(2)}</strong></div>
+            </div>
+          )}
           {displayOrders.length === 0 ? (
             <div className="customer-no-orders">
               <Package size={48} className="empty-box-icon" />
@@ -103,7 +188,7 @@ export default function CustomerOrdersModal({ isOpen, onClose, orders, currentUs
                     <div>
                       <span className="tracker-code">{order.orderId}</span>
                       <span className="tracker-date">
-                        <Calendar size={13} /> {order.createdAt || 'Sot'}
+                        <Calendar size={13} /> {formatOrderDate(order.createdAt)}
                       </span>
                     </div>
 

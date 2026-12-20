@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { X, Plus, Image as ImageIcon, Tag, FileText, Sparkles, Check, DollarSign, Upload, Edit3, Loader2, ArrowRight, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AI_TONE_OPTIONS, generateProductDescription } from '../utils/aiDescription';
+import { prepareImageUpload } from '../utils/imageUpload';
 
 const SAMPLE_IMAGES = [
   { label: 'Set Porcelani', url: 'https://images.unsplash.com/photo-1614088445129-843c085e6834?auto=format&fit=crop&w=800&q=80' },
@@ -37,19 +38,15 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
 
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (file) {
-      if (file.size > 8 * 1024 * 1024) {
-        setError('Madhësia e fotos nuk duhet të kalojë 8MB.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setPhoto(event.target.result);
+      try {
+        setPhoto(await prepareImageUpload(file));
         setError('');
-      };
-      reader.readAsDataURL(file);
+      } catch (uploadError) {
+        setError(uploadError.message);
+      }
     }
   };
 
@@ -117,8 +114,8 @@ export default function AddProductModal({ isOpen = true, onClose, onAddProduct, 
       image: finalPhoto,
       category: category,
       badge: badge.trim(),
-      rating: 5.0,
-      reviews: 1
+      rating: 0,
+      reviews: 0
     };
 
     if (onAddProduct) {

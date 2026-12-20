@@ -1,25 +1,5 @@
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
-}
-
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
-}
+import { isSameOrigin } from "../_shared/auth.js";
+import { jsonResponse, requireAdmin } from "../_shared/http.js";
 
 export async function onRequestGet(context) {
   const db = context.env.DB;
@@ -39,15 +19,28 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: 'Kërkesa nuk lejohet.' }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
   if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
+  if (Number(context.request.headers.get("content-length") || 0) > 128_000) {
+    return jsonResponse({ success: false, error: 'Kërkesa është tepër e madhe.' }, 413);
+  }
 
   try {
     const cat = await context.request.json();
+    if (!cat || typeof cat !== 'object' || Array.isArray(cat)) {
+      return jsonResponse({ success: false, error: 'Të dhënat e kategorisë nuk janë të vlefshme.' }, 400);
+    }
+    if (typeof cat.name !== 'string' || !cat.name.trim() || cat.name.length > 100
+      || (cat.image != null && (typeof cat.image !== 'string' || cat.image.length > 90_000))) {
+      return jsonResponse({ success: false, error: 'Emri i kategorisë është i pavlefshëm.' }, 400);
+    }
     const id = cat.id ? String(cat.id) : (cat.name ? cat.name.toLowerCase().replace(/\s+/g, '-') : String(Date.now()));
     const name = cat.name || '';
     const icon = cat.icon || 'Sparkles';
-    const image = cat.image || '';
+    const image = cat.image == null ? null : cat.image;
     const badge = cat.badge || null;
     const count = Number(cat.count != null ? cat.count : (cat.itemCount || 0));
 
@@ -57,14 +50,19 @@ export async function onRequestPost(context) {
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         icon = excluded.icon,
-        image = excluded.image,
+        image = COALESCE(excluded.image, categories.image),
         badge = excluded.badge,
         count = excluded.count
     `).bind(id, name, icon, image, badge, count).run();
 
+    const saved = await db.prepare('SELECT * FROM categories WHERE id = ?').bind(id).first();
     return jsonResponse({
       success: true,
-      category: { id, name, icon, image, badge, count, itemCount: count }
+      category: {
+        ...saved,
+        count: Number(saved.count || 0),
+        itemCount: Number(saved.count || 0),
+      }
     });
   } catch (err) {
     return jsonResponse({ success: false, error: err.message }, 500);
@@ -72,6 +70,9 @@ export async function onRequestPost(context) {
 }
 
 export async function onRequestDelete(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: 'Kërkesa nuk lejohet.' }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
   if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
 
@@ -84,7 +85,8 @@ export async function onRequestDelete(context) {
     }
     if (!id) return jsonResponse({ error: 'Missing id parameter' }, 400);
 
-    await db.prepare('DELETE FROM categories WHERE id = ?').bind(String(id)).run();
+    const result = await db.prepare('DELETE FROM categories WHERE id = ?').bind(String(id)).run();
+    if (!result.meta?.changes) return jsonResponse({ success: false, error: 'Kategoria nuk u gjet.' }, 404);
     return jsonResponse({ success: true, id });
   } catch (err) {
     return jsonResponse({ success: false, error: err.message }, 500);

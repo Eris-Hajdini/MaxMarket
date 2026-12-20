@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Search, ShoppingBag, User, X, Menu, Heart, LogOut, ShieldCheck, PackageCheck, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShoppingBag, User, X, Menu, Heart, LogOut, PackageCheck } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
 export default function Navbar({
@@ -10,9 +10,7 @@ export default function Navbar({
   currentUser = null,
   hasClientOrders = false,
   categories = [],
-  searchQuery = '',
   topbarText = '',
-  onSearchChange,
   onSelectCategory,
   activeCategory = 'all',
   currentPage = 'home',
@@ -27,19 +25,7 @@ export default function Navbar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const searchInputRef = useRef(null);
   const isAdmin = currentUser && currentUser.role === 'admin';
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === '/' && document.activeElement !== searchInputRef.current) {
-        e.preventDefault();
-        if (searchInputRef.current) searchInputRef.current.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   // When clicking Logo: return to Home page and scroll upfront to the very top
   const handleLogoClick = () => {
@@ -55,13 +41,13 @@ export default function Navbar({
     if (currentPage !== 'home' && onNavigatePage) {
       onNavigatePage('home');
       setTimeout(() => {
-        const el = document.getElementById('categories-section');
+        const el = document.getElementById('store-categories');
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 50);
     } else {
-      const el = document.getElementById('categories-section');
+      const el = document.getElementById('store-categories');
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -150,7 +136,7 @@ export default function Navbar({
               <button
                 className="mz-icon-btn"
                 onClick={() => currentUser ? setUserMenuOpen(!userMenuOpen) : onOpenAuth && onOpenAuth()}
-                title={currentUser ? currentUser.name : 'Hyr / Regjistrohu'}
+                title={currentUser ? currentUser.name : 'Hyrja e administratorit'}
               >
                 <User size={21} />
               </button>
@@ -159,12 +145,21 @@ export default function Navbar({
                   <div className="mz-user-name">{currentUser.name} {currentUser.surname}</div>
                   <div className="mz-user-email">{currentUser.email}</div>
                   <hr style={{ margin: '8px 0', border: 'none', borderTop: '1px solid #f1f1f1' }} />
+                  {currentUser.role === 'client' && (
+                    <button className="mz-user-menu-btn" onClick={() => { setUserMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
+                      <PackageCheck size={14} /> Porositë e mia
+                    </button>
+                  )}
                   <button className="mz-user-menu-btn" onClick={() => { setUserMenuOpen(false); onLogout && onLogout(); }}>
                     <LogOut size={14} /> Dil
                   </button>
                 </div>
               )}
             </div>
+
+            <button className="mz-icon-btn" onClick={onOpenCustomerOrders} title="Gjurmo porosinë">
+              <PackageCheck size={21} />
+            </button>
 
             {/* Wishlist */}
             <button className="mz-icon-btn" onClick={onOpenWishlist} title="Lista e dëshirave">
@@ -189,11 +184,21 @@ export default function Navbar({
           <button className="mz-catlink" onClick={handleGoToProducts}>Produktet</button>
           <button className="mz-catlink" onClick={handleGoToOffers}>Ofertat</button>
           <button className="mz-catlink" onClick={handleScrollToContact}>Kontakti</button>
+          <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
+            Gjurmo porosinë
+          </button>
           <hr style={{ margin: '8px 16px', border: 'none', borderTop: '1px solid #f1f1f1' }} />
           {!currentUser ? (
-            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenAuth && onOpenAuth(); }}>Hyr / Regjistrohu</button>
+            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenAuth && onOpenAuth(); }}>Hyrja e administratorit</button>
           ) : (
-            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onLogout && onLogout(); }}>Dil</button>
+            <>
+              {currentUser.role === 'client' && (
+                <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
+                  Porositë e mia
+                </button>
+              )}
+              <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onLogout && onLogout(); }}>Dil</button>
+            </>
           )}
         </div>
       )}

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
-import CleanHero from './components/CleanHero';
-import CategoryCardsStrip from './components/CategoryCardsStrip';
+import StorefrontHome from './components/StorefrontHome';
 import ProductCard from './components/ProductCard';
 import TrustFeaturesStrip from './components/TrustFeaturesStrip';
 import CartModal from './components/CartModal';
@@ -31,9 +30,11 @@ import {
   updateOrderApi,
   deleteOrderApi,
   getSiteSettings,
-  saveSiteSettingsApi
+  getAdminSession,
+  logoutAdminApi,
+  trackOrderApi
 } from './services/api';
-import { Sparkles, ArrowRight, PlusCircle, ShieldCheck, Edit3, Truck, LayoutDashboard } from 'lucide-react';
+import { ArrowRight, PlusCircle, ShieldCheck, Truck, LayoutDashboard } from 'lucide-react';
 
 const STORAGE_KEY = 'mixzone_products_v5';
 const ORDERS_STORAGE_KEY = 'mixzone_orders_list_v2';
@@ -41,23 +42,14 @@ const CATEGORIES_STORAGE_KEY = 'mixzone_categories_v5';
 const USER_STORAGE_KEY = 'mixzone_auth_user_v3';
 const VIEW_MODE_STORAGE_KEY = 'mixzone_auth_view_v3';
 const SITE_SETTINGS_STORAGE_KEY = 'mixzone_site_settings_v1';
+const CART_STORAGE_KEY = 'mixzone_cart_v1';
+const WISHLIST_STORAGE_KEY = 'mixzone_wishlist_v1';
 
 const DEFAULT_SITE_SETTINGS = {
   topbarText: 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
-  heroBadge: 'Koleksioni i Ri 2026 • MixZone',
-  heroTitle: 'Gjithçka thelbësore\npër një shtëpi',
-  heroHighlight: 'me stil',
-  heroSubtitle: 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
-  heroBtn1: 'Eksploro koleksionin',
-  heroBtn2: 'Shiko ofertat',
-  heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
-  badgeTopEmoji: '✨',
-  badgeTopTitle: 'Dizajn Modern',
-  badgeTopSubtitle: 'Elegancë & komoditet',
-  badgeBottomEmoji: '⭐️',
-  badgeBottomTitle: '4.9 / 5 Vlerësim',
-  badgeBottomSubtitle: 'Nga blerësit tanë',
-  // Contact info (editable from Admin > Editing)
+  heroImage: '/mixzone-hero-products.png',
+  heroImageCustom: false,
+  // Contact details are still loaded from the existing store settings.
   contactPhone: '+383 44 123 456',
   contactEmail: 'info@mixzone-ks.com',
   contactAddress: 'Prishtinë, Kosovë',
@@ -69,34 +61,17 @@ function App() {
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem(USER_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const user = JSON.parse(saved);
+        if (user?.role === 'client' && user.email) return user;
+      }
     } catch (e) {}
     return null;
   });
 
-  const [viewMode, setViewMode] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem(USER_STORAGE_KEY);
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        if (parsed?.role === 'admin') return 'admin';
-      }
-      const savedMode = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
-      if (savedMode) return savedMode;
-    } catch (e) {}
-    return 'store';
-  });
-
-  const [showIntro, setShowIntro] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem(USER_STORAGE_KEY);
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        if (parsed?.role === 'admin') return false;
-      }
-    } catch (e) {}
-    return true;
-  });
+  const [viewMode, setViewMode] = useState('store');
+  const [showIntro, setShowIntro] = useState(false);
+  const [apiNotice, setApiNotice] = useState('');
 
   const [isLoginIntro, setIsLoginIntro] = useState(false);
   const [loginUser, setLoginUser] = useState(null);
@@ -104,7 +79,7 @@ function App() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Site Settings for texts under header & first photo (managed in Admin Editing)
+  // Keep the existing store settings for the announcement and contact details.
   const [siteSettings, setSiteSettings] = useState(() => {
     try {
       const saved = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
@@ -113,36 +88,37 @@ function App() {
     return DEFAULT_SITE_SETTINGS;
   });
 
-  const handleUpdateSiteSettings = (newSettings) => {
-    setSiteSettings(newSettings);
-    try {
-      localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(newSettings));
-    } catch (e) {}
-    saveSiteSettingsApi(newSettings, 'hero');
-  };
-
   // Initial load from Cloudflare D1 Database (with fallback to localStorage/cache)
   useEffect(() => {
     let isMounted = true;
     getProducts().then((data) => {
-      if (isMounted && Array.isArray(data) && data.length > 0) {
+      if (isMounted && Array.isArray(data)) {
         setProductsList(data);
       }
     });
     getCategories().then((data) => {
-      if (isMounted && Array.isArray(data) && data.length > 0) {
-        setCategoriesList(data);
-      }
-    });
-    getOrders().then((data) => {
       if (isMounted && Array.isArray(data)) {
-        setOrders(data);
+        setCategoriesList(data);
       }
     });
     getSiteSettings('hero').then((data) => {
       if (isMounted && data) {
         setSiteSettings((prev) => ({ ...prev, ...data }));
       }
+    });
+    getAdminSession().then((authenticated) => {
+      if (!isMounted || !authenticated) return;
+      const adminUser = { name: 'Administrator', role: 'admin' };
+      setCurrentUser(adminUser);
+      setViewMode('admin');
+      setShowIntro(false);
+      getOrders().then((data) => {
+        if (isMounted && Array.isArray(data)) setOrders(data);
+      }).catch((error) => {
+        if (isMounted) setApiNotice(error.message || 'Porositë nuk mund të ngarkoheshin.');
+      });
+    }).catch((error) => {
+      console.warn('Could not restore admin session:', error.message);
     });
     return () => {
       isMounted = false;
@@ -152,7 +128,7 @@ function App() {
   // Persist user & view mode
   useEffect(() => {
     try {
-      if (currentUser) {
+      if (currentUser?.role === 'client') {
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
       } else {
         localStorage.removeItem(USER_STORAGE_KEY);
@@ -189,17 +165,33 @@ function App() {
     }
   }, [categoriesList]);
 
-  const handleAddCategory = (newCat) => {
-    setCategoriesList((prev) => {
-      if (prev.some((c) => c.id === newCat.id)) return prev;
-      return [...prev, newCat];
-    });
-    addCategoryApi(newCat);
+  const handleAddCategory = async (newCat) => {
+    try {
+      const savedCategory = await addCategoryApi(newCat);
+      setCategoriesList((prev) => {
+        if (prev.some((category) => category.id === savedCategory.id)) {
+          return prev.map((category) => category.id === savedCategory.id ? savedCategory : category);
+        }
+        return [...prev, savedCategory];
+      });
+      setApiNotice('');
+      return true;
+    } catch (error) {
+      setApiNotice(error.message || 'Kategoria nuk mund të ruhej.');
+      return false;
+    }
   };
 
-  const handleDeleteCategory = (catId) => {
-    setCategoriesList((prev) => prev.filter((c) => c.id !== catId));
-    deleteCategoryApi(catId);
+  const handleDeleteCategory = async (catId) => {
+    try {
+      await deleteCategoryApi(catId);
+      setCategoriesList((prev) => prev.filter((category) => category.id !== catId));
+      setApiNotice('');
+      return true;
+    } catch (error) {
+      setApiNotice(error.message || 'Kategoria nuk mund të fshihej.');
+      return false;
+    }
   };
 
   // Load products from localStorage if available, otherwise initialProducts
@@ -230,7 +222,10 @@ function App() {
       const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        const user = JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || 'null');
+        if (Array.isArray(parsed) && user?.role === 'client' && user.email) {
+          return parsed.filter((order) => order.email?.toLowerCase() === user.email.toLowerCase());
+        }
       }
     } catch (e) {
       console.error("Could not load stored orders", e);
@@ -250,14 +245,64 @@ function App() {
   // Save orders to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+      if (currentUser?.role !== 'client') {
+        localStorage.removeItem(ORDERS_STORAGE_KEY);
+        return;
+      }
+      const customerOrders = orders.filter(
+        (order) => order.email?.toLowerCase() === currentUser.email?.toLowerCase()
+      );
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(customerOrders));
     } catch (e) {
-      console.error("Could not save orders to localStorage", e);
+      console.error('Could not save customer orders to localStorage', e);
     }
-  }, [orders]);
+  }, [orders, currentUser]);
 
-  const [cart, setCart] = useState([]);
-  const [wishlist, setWishlist] = useState([]);
+  const [cart, setCart] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  const [wishlist, setWishlist] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch (error) {
+      console.warn('Could not persist cart:', error.message);
+    }
+  }, [cart]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
+    } catch (error) {
+      console.warn('Could not persist wishlist:', error.message);
+    }
+  }, [wishlist]);
+
+  useEffect(() => {
+    setCart((previousCart) => previousCart
+      .map((item) => {
+        const product = productsList.find((entry) => String(entry.id) === String(item.id));
+        if (!product || Number(product.stock) <= 0) return null;
+        return {
+          ...item,
+          ...product,
+          price: Number(product.price),
+          quantity: Math.min(item.quantity, Number(product.stock))
+        };
+      })
+      .filter(Boolean));
+  }, [productsList]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -274,51 +319,39 @@ function App() {
   // Cart operations
   const handleAddToCart = (product) => {
     const qty = product.quantity || 1;
-    const isLoggedIn = Boolean(currentUser);
-    const hasDiscount = Boolean(isLoggedIn && product.oldPrice && Number(product.oldPrice) > Number(product.price));
-    const effectivePrice = hasDiscount
-      ? Number(product.price)
-      : (product.oldPrice && Number(product.oldPrice) > Number(product.price) ? Number(product.oldPrice) : Number(product.price));
+    const stock = Number(product.stock) || 0;
+    if (stock <= 0) {
+      setApiNotice('Ky produkt aktualisht nuk është në stok.');
+      return;
+    }
 
+    const existing = cart.find((item) => String(item.id) === String(product.id));
+    const requestedQuantity = (existing?.quantity || 0) + qty;
+    const quantity = Math.min(requestedQuantity, stock);
     setCart((prev) => {
-      const existing = prev.find((item) => String(item.id) === String(product.id));
-      if (existing) {
+      if (prev.some((item) => String(item.id) === String(product.id))) {
         return prev.map((item) =>
           String(item.id) === String(product.id)
-            ? { ...item, price: effectivePrice, quantity: item.quantity + qty }
+            ? { ...item, price: Number(product.price), stock, quantity }
             : item
         );
       }
-      return [...prev, { ...product, price: effectivePrice, quantity: qty }];
+      return [...prev, { ...product, price: Number(product.price), quantity: Math.min(qty, stock) }];
     });
+    setApiNotice(quantity < requestedQuantity
+      ? `Mund të shtoni deri në ${stock} copë të këtij produkti.`
+      : '');
   };
-
-  // Sync cart item prices when login status changes (logged-in customers get discounts, guests pay regular price)
-  useEffect(() => {
-    const isLoggedIn = Boolean(currentUser);
-    setCart((prevCart) =>
-      prevCart.map((item) => {
-        const prod = productsList.find((p) => String(p.id) === String(item.id));
-        if (!prod) return item;
-        const hasDiscount = Boolean(isLoggedIn && prod.oldPrice && Number(prod.oldPrice) > Number(prod.price));
-        const effectivePrice = hasDiscount
-          ? Number(prod.price)
-          : (prod.oldPrice && Number(prod.oldPrice) > Number(prod.price) ? Number(prod.oldPrice) : Number(prod.price));
-        return {
-          ...item,
-          price: effectivePrice
-        };
-      })
-    );
-  }, [currentUser, productsList]);
 
   const handleUpdateQuantity = (id, delta) => {
     setCart((prev) =>
       prev
         .map((item) => {
           if (item.id === id) {
+            const product = productsList.find((entry) => String(entry.id) === String(id));
+            const stock = Number(product?.stock ?? item.stock) || 0;
             const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
+            return newQty > 0 ? { ...item, quantity: Math.min(newQty, stock) } : null;
           }
           return item;
         })
@@ -347,19 +380,11 @@ function App() {
       setIsLoginIntro(true);
       setShowIntro(true);
       setIsAuthOpen(false);
-      try {
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-        localStorage.setItem(VIEW_MODE_STORAGE_KEY, 'admin');
-      } catch (e) {}
     } else {
       setLoginUser(user);
       setIsLoginIntro(true);
       setShowIntro(true);
       setIsAuthOpen(false);
-      try {
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-        localStorage.setItem(VIEW_MODE_STORAGE_KEY, 'store');
-      } catch (e) {}
     }
   };
 
@@ -369,6 +394,9 @@ function App() {
       setCurrentUser(loginUser);
       if (loginUser.role === 'admin') {
         setViewMode('admin');
+        getOrders().then((data) => setOrders(data)).catch((error) => {
+          setApiNotice(error.message || 'Porositë nuk mund të ngarkoheshin.');
+        });
       } else {
         setViewMode('store');
         setCart((prevCart) => {
@@ -383,12 +411,20 @@ function App() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (currentUser?.role === 'admin') {
+      try {
+        await logoutAdminApi();
+      } catch (error) {
+        setApiNotice(error.message || 'Sesioni nuk mund të mbyllej.');
+      }
+    }
     setCurrentUser(null);
     setViewMode('store');
     setIsLoginIntro(false);
     setLoginUser(null);
     setShowIntro(true); // play the logo transition on logout too
+    setOrders([]);
     try {
       localStorage.removeItem(USER_STORAGE_KEY);
       localStorage.setItem(VIEW_MODE_STORAGE_KEY, 'store');
@@ -396,120 +432,139 @@ function App() {
   };
 
   // Add Product Handler (Admin)
-  const handleAddProduct = (newProduct) => {
-    setProductsList((prev) => [newProduct, ...prev]);
-    addProductApi(newProduct);
+  const handleAddProduct = async (newProduct) => {
+    try {
+      const savedProduct = await addProductApi(newProduct);
+      setProductsList((prev) => [savedProduct, ...prev]);
+      setApiNotice('');
+      return savedProduct;
+    } catch (error) {
+      setApiNotice(error.message || 'Produkti nuk mund të ruhej.');
+      return false;
+    }
   };
 
   // Edit Product Handler (Admin)
-  const handleSaveEditedProduct = (updatedProduct) => {
-    setProductsList((prev) =>
-      prev.map((item) => (String(item.id) === String(updatedProduct.id) ? { ...item, ...updatedProduct } : item))
-    );
-    updateProductApi(updatedProduct);
+  const handleSaveEditedProduct = async (updatedProduct) => {
+    try {
+      const savedProduct = await updateProductApi(updatedProduct);
+      setProductsList((prev) =>
+        prev.map((item) => (String(item.id) === String(savedProduct.id) ? savedProduct : item))
+      );
+      setApiNotice('');
+      return savedProduct;
+    } catch (error) {
+      setApiNotice(error.message || 'Produkti nuk mund të përditësohej.');
+      return false;
+    }
   };
 
   // Delete Product Handler (Admin)
-  const handleDeleteProduct = (productId) => {
-    setProductsList((prev) => prev.filter((item) => String(item.id) !== String(productId)));
-    setCart((prev) => prev.filter((item) => String(item.id) !== String(productId)));
-    deleteProductApi(productId);
+  const handleDeleteProduct = async (productId) => {
+    try {
+      await deleteProductApi(productId);
+      setProductsList((prev) => prev.filter((item) => String(item.id) !== String(productId)));
+      setCart((prev) => prev.filter((item) => String(item.id) !== String(productId)));
+      setApiNotice('');
+      return true;
+    } catch (error) {
+      setApiNotice(error.message || 'Produkti nuk mund të fshihej.');
+      return false;
+    }
   };
 
-  // Customer places order -> Save immediately to orders list with timestamp & status 'pending'
-  // Also decrements product inventory stock based on the quantity ordered
-  const handleOrderPlaced = (orderData) => {
-    const formattedDate = new Date().toLocaleDateString('sq-AL', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-
-    const newOrder = {
-      ...orderData,
-      status: 'pending',
-      createdAt: formattedDate
-    };
-
-    setOrders((prev) => [newOrder, ...prev]);
-    createOrderApi(newOrder);
-
-    // Deduct stock for each ordered item
-    if (Array.isArray(orderData.items) && orderData.items.length > 0) {
+  const handleOrderPlaced = async (orderData) => {
+    const { order: savedOrder, stock: updatedStock } = await createOrderApi(orderData);
+    setOrders((prev) => [savedOrder, ...prev]);
+    if (Array.isArray(savedOrder.items) && savedOrder.items.length > 0) {
       setProductsList((prev) =>
         prev.map((prod) => {
-          const orderedItem = orderData.items.find(
+          const orderedItem = savedOrder.items.find(
             (item) => String(item.id) === String(prod.id)
           );
           if (orderedItem) {
             const currentStock = typeof prod.stock === 'number' ? prod.stock : 35;
             const orderedQty = Number(orderedItem.quantity) || 1;
-            const updatedStock = Math.max(0, currentStock - orderedQty);
+            const fallbackStock = Math.max(0, currentStock - orderedQty);
+            const availableStock = Number(updatedStock[String(prod.id)]);
             return {
               ...prod,
-              stock: updatedStock
+              stock: Number.isInteger(availableStock) ? availableStock : fallbackStock
             };
           }
           return prod;
         })
       );
     }
-
-    setCart([]); // Clear bucket after successful order
-
-    // If client wasn't logged in, log them in automatically with the email they provided
-    if (!currentUser) {
-      setCurrentUser({
-        name: orderData.name,
-        email: orderData.email,
-        role: 'client'
-      });
+    setCart([]);
+    if (!currentUser || currentUser.role !== 'admin') {
+      setCurrentUser({ name: orderData.name, email: orderData.email, role: 'client' });
     }
+    setApiNotice('');
+    return savedOrder;
+  };
+
+  const handleTrackOrder = async (orderId, phone) => {
+    const result = await trackOrderApi(orderId, phone);
+    return result.order;
   };
 
   // Stock update handler (Admin inventory)
-  const handleUpdateStock = (productId, newStock) => {
+  const handleUpdateStock = async (productId, newStock) => {
     const stockVal = Math.max(0, parseInt(newStock) || 0);
-    setProductsList((prev) =>
-      prev.map((item) => {
-        if (String(item.id) === String(productId)) {
-          const updated = { ...item, stock: stockVal };
-          updateProductApi(updated);
-          return updated;
-        }
-        return item;
-      })
-    );
+    const product = productsList.find((item) => String(item.id) === String(productId));
+    if (!product) return;
+    await handleSaveEditedProduct({ ...product, stock: stockVal });
   };
 
   // Admin toggles order status: 'pending', 'on_the_way', 'completed'
-  const handleUpdateOrderStatus = (orderId, newStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.orderId === orderId ? { ...o, status: newStatus } : o))
-    );
-    updateOrderApi({ orderId, status: newStatus });
+  const handleUpdateOrderStatus = async (orderId, newStatus) => {
+    try {
+      await updateOrderApi({ orderId, status: newStatus });
+      setOrders((prev) =>
+        prev.map((order) => (order.orderId === orderId ? { ...order, status: newStatus } : order))
+      );
+      setApiNotice('');
+      return true;
+    } catch (error) {
+      setApiNotice(error.message || 'Statusi i porosisë nuk mund të ruhej.');
+      return false;
+    }
   };
 
   // Admin deletes order
-  const handleDeleteOrder = (orderId) => {
-    setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
-    deleteOrderApi(orderId);
+  const handleDeleteOrder = async (orderId) => {
+    try {
+      await deleteOrderApi(orderId);
+      setOrders((prev) => prev.filter((order) => order.orderId !== orderId));
+      setApiNotice('');
+      return true;
+    } catch (error) {
+      setApiNotice(error.message || 'Porosia nuk mund të fshihej.');
+      return false;
+    }
   };
 
   // Admin sets transport company for order
-  const handleUpdateTransport = (orderId, company) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.orderId === orderId ? { ...o, transportCompany: company } : o))
-    );
-    updateOrderApi({ orderId, transportCompany: company });
+  const handleUpdateTransport = async (orderId, company) => {
+    try {
+      await updateOrderApi({ orderId, transportCompany: company });
+      setOrders((prev) =>
+        prev.map((order) => (order.orderId === orderId ? { ...order, transportCompany: company } : order))
+      );
+      setApiNotice('');
+      return true;
+    } catch (error) {
+      setApiNotice(error.message || 'Transportuesi nuk mund të ruhej.');
+      return false;
+    }
   };
 
   // Filter products by category and live search query
   const filteredProducts = productsList.filter((p) => {
     let matchesCategory = true;
     if (activeCategory === 'offers') {
-      matchesCategory = p.oldPrice !== null;
+      matchesCategory = Number(p.oldPrice) > Number(p.price);
     } else if (activeCategory !== 'all') {
       const pCat = String(p.category || '').toLowerCase().trim();
       const aCat = String(activeCategory || '').toLowerCase().trim();
@@ -554,7 +609,13 @@ function App() {
   const onTheWayOrderForBanner = currentUser && !isAdmin && clientUserOrders.find((o) => o.status === 'on_the_way');
 
   return (
-    <div className="app-root">
+    <div className={`app-root ${isAdmin && viewMode === 'admin' ? 'admin-mode' : 'customer-store'}`}>
+      {apiNotice && (
+        <div className="app-notice" role="status">
+          <span>{apiNotice}</span>
+          <button type="button" onClick={() => setApiNotice('')} aria-label="Mbyll njoftimin">×</button>
+        </div>
+      )}
       {/* Clean White Logo Intro Transition matching screenshot */}
       {showIntro && (
         <LogoIntro
@@ -571,9 +632,6 @@ function App() {
           products={productsList}
           orders={orders}
           categories={categoriesList}
-          currentUser={currentUser}
-          siteSettings={siteSettings}
-          onUpdateSiteSettings={handleUpdateSiteSettings}
           onUpdateStatus={handleUpdateOrderStatus}
           onDeleteOrder={handleDeleteOrder}
           onUpdateTransport={handleUpdateTransport}
@@ -627,6 +685,10 @@ function App() {
             </div>
           )}
 
+          <div className="storefront-announcement">
+            {siteSettings.topbarText || 'Dërgesë në gjithë Kosovën • Pagesë gjatë pranimit'}
+          </div>
+
           {/* Clean Navbar matching screenshot */}
           <Navbar
             cartCount={cart.reduce((s, i) => s + i.quantity, 0)}
@@ -636,9 +698,7 @@ function App() {
             currentUser={currentUser}
             hasClientOrders={hasClientOrders}
             categories={categoriesList}
-            searchQuery={searchQuery}
             topbarText={siteSettings.topbarText}
-            onSearchChange={setSearchQuery}
             activeCategory={activeCategory}
             currentPage={storePage}
             onNavigatePage={setStorePage}
@@ -675,187 +735,33 @@ function App() {
 
           <main>
             {storePage === 'home' ? (
-              /* ── HOME PAGE VIEW: HERO, CATEGORIES, BEST SELLERS, OFFERS, NEW ARRIVALS & WHY MIXZONE ── */
-              <div className="mz-home-view">
-                {/* Clean Hero Section with Frameless 10s Product Transition & Benefits */}
-                <CleanHero 
-                  settings={siteSettings}
-                  products={productsList}
-                  onQuickView={(p) => setQuickViewProduct(p)}
-                  onShopNow={() => {
-                    setActiveCategory('all');
-                    setSearchQuery('');
-                    setStorePage('products');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                />
-
-                {/* Popular Categories Section */}
-                <div id="categories-section">
-                  <CategoryCardsStrip 
-                    activeCategory={activeCategory}
-                    categories={categoriesList}
-                    onSelectCategory={(catId) => {
-                      setActiveCategory(catId);
-                      setSearchQuery('');
-                      setStorePage('products');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                  />
-                </div>
-
-                {/* Best-Selling Products */}
-                {productsList.length > 0 && (
-                  <section className="mz-home-section">
-                    <div className="mz-section-header">
-                      <div>
-                        <h2 className="mz-section-title">Produktet më të shitura</h2>
-                        <p className="mz-section-sub">Zgjedhjet më të preferuara nga klientët tanë</p>
-                      </div>
-                      <button
-                        className="mz-cats-viewall"
-                        onClick={() => {
-                          setActiveCategory('all');
-                          setSearchQuery('');
-                          setStorePage('products');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                      >
-                        Shiko të gjitha →
-                      </button>
-                    </div>
-                    <div className="mz-home-products-grid">
-                      {[...productsList]
-                        .sort((a, b) => (b.reviews || 0) - (a.reviews || 0))
-                        .slice(0, 4)
-                        .map((product) => (
-                          <ProductCard
-                            key={product.id}
-                            product={product}
-                            currentUser={currentUser}
-                            isAdmin={isAdmin}
-                            isWishlisted={wishlist.some((item) => item.id === product.id)}
-                            onToggleWishlist={handleToggleWishlist}
-                            onAddToCart={handleAddToCart}
-                            onQuickView={(p) => setQuickViewProduct(p)}
-                            onEditProduct={(p) => setEditingProduct(p)}
-                          />
-                        ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* Special Offers (only actual discounted products) */}
-                {productsList.some((p) => p.oldPrice && p.oldPrice > p.price) && (
-                  <section className="mz-home-section mz-home-offers-bg">
-                    <div className="mz-section-header">
-                      <div>
-                        <h2 className="mz-section-title">Oferta Speciale</h2>
-                        <p className="mz-section-sub">Produkte me çmime të zbritura</p>
-                      </div>
-                      <button
-                        className="mz-cats-viewall"
-                        onClick={() => {
-                          setActiveCategory('offers');
-                          setSearchQuery('');
-                          setStorePage('products');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                      >
-                        Shiko të gjitha ofertat →
-                      </button>
-                    </div>
-                    <div className="mz-home-products-grid">
-                      {productsList
-                        .filter((p) => p.oldPrice && p.oldPrice > p.price)
-                        .slice(0, 4)
-                        .map((product) => (
-                          <ProductCard
-                            key={product.id}
-                            product={product}
-                            currentUser={currentUser}
-                            isAdmin={isAdmin}
-                            isWishlisted={wishlist.some((item) => item.id === product.id)}
-                            onToggleWishlist={handleToggleWishlist}
-                            onAddToCart={handleAddToCart}
-                            onQuickView={(p) => setQuickViewProduct(p)}
-                            onEditProduct={(p) => setEditingProduct(p)}
-                          />
-                        ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* New Arrivals */}
-                {productsList.length > 0 && (
-                  <section className="mz-home-section">
-                    <div className="mz-section-header">
-                      <div>
-                        <h2 className="mz-section-title">Arritjet e Reja</h2>
-                        <p className="mz-section-sub">Produktet e shtuara së fundmi në dyqan</p>
-                      </div>
-                      <button
-                        className="mz-cats-viewall"
-                        onClick={() => {
-                          setActiveCategory('all');
-                          setSearchQuery('');
-                          setStorePage('products');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                      >
-                        Shiko më shumë →
-                      </button>
-                    </div>
-                    <div className="mz-home-products-grid">
-                      {[...productsList]
-                        .sort((a, b) => Number(b.id) - Number(a.id))
-                        .slice(0, 4)
-                        .map((product) => (
-                          <ProductCard
-                            key={product.id}
-                            product={product}
-                            currentUser={currentUser}
-                            isAdmin={isAdmin}
-                            isWishlisted={wishlist.some((item) => item.id === product.id)}
-                            onToggleWishlist={handleToggleWishlist}
-                            onAddToCart={handleAddToCart}
-                            onQuickView={(p) => setQuickViewProduct(p)}
-                            onEditProduct={(p) => setEditingProduct(p)}
-                          />
-                        ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* Why Choose MixZone? */}
-                <section className="mz-why-section">
-                  <div className="mz-why-inner">
-                    <h2 className="mz-section-title" style={{ textAlign: 'center', marginBottom: '6px' }}>
-                      Pse të zgjidhni MixZone?
-                    </h2>
-                    <p className="mz-section-sub" style={{ textAlign: 'center', marginBottom: '28px' }}>
-                      Cilësi e besueshme dhe shërbim i shpejtë për çdo shtëpi në Kosovë
-                    </p>
-                    <div className="mz-why-grid">
-                      <div className="mz-why-card">
-                        <Truck size={22} color="#ea580c" />
-                        <h4>Transport i shpejtë</h4>
-                        <p>Dërgesa në të gjithë Kosovën brenda 24-48 orëve.</p>
-                      </div>
-                      <div className="mz-why-card">
-                        <ShieldCheck size={22} color="#ea580c" />
-                        <h4>Pagesë e sigurt</h4>
-                        <p>Paguani me para në dorë gjatë marrjes së porosisë.</p>
-                      </div>
-                      <div className="mz-why-card">
-                        <Sparkles size={22} color="#ea580c" />
-                        <h4>Produkte praktike</h4>
-                        <p>Artikuj të përzgjedhur për organizim, kuzhinë dhe shtëpi.</p>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-              </div>
+              <StorefrontHome
+                products={productsList}
+                categories={categoriesList}
+                wishlist={wishlist}
+                settings={siteSettings}
+                onSelectCategory={(categoryId) => {
+                  setActiveCategory(categoryId);
+                  setSearchQuery('');
+                  setStorePage('products');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onShowAll={() => {
+                  setActiveCategory('all');
+                  setSearchQuery('');
+                  setStorePage('products');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onShowOffers={() => {
+                  setActiveCategory('offers');
+                  setSearchQuery('');
+                  setStorePage('products');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onToggleWishlist={handleToggleWishlist}
+                onAddToCart={handleAddToCart}
+                onQuickView={setQuickViewProduct}
+              />
             ) : (
               /* ── DEDICATED PRODUCTS PAGE VIEW (ALL PRODUCTS & CATEGORY FILTERING) ── */
               <div className="mz-products-page-view" id="products-section">
@@ -968,15 +874,6 @@ function App() {
                         <span>Shto Produktin+</span>
                       </button>
 
-                      <button 
-                        className="admin-edit-toggle-btn"
-                        onClick={() => setIsSelectorOpen(true)}
-                        id="admin-edit-btn"
-                        title="Shiko të gjitha produktet dhe zgjidh për editim"
-                      >
-                        <Edit3 size={18} />
-                        <span>Edito</span>
-                      </button>
                     </div>
                   )}
 
@@ -995,13 +892,10 @@ function App() {
                         <ProductCard
                           key={product.id}
                           product={product}
-                          isAdmin={isAdmin}
-                          isLoggedIn={Boolean(currentUser)}
                           isWishlisted={wishlist.some((item) => item.id === product.id)}
                           onToggleWishlist={handleToggleWishlist}
                           onAddToCart={handleAddToCart}
                           onQuickView={(p) => setQuickViewProduct(p)}
-                          onEditProduct={(p) => setEditingProduct(p)}
                         />
                       ))}
                     </div>
@@ -1158,11 +1052,12 @@ function App() {
         />
       )}
 
-      {isCustomerOrdersOpen && currentUser && (
+      {isCustomerOrdersOpen && (
         <CustomerOrdersModal
           orders={clientUserOrders}
           currentUser={currentUser}
           onClose={() => setIsCustomerOrdersOpen(false)}
+          onTrackOrder={handleTrackOrder}
         />
       )}
     </div>

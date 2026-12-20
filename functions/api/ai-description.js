@@ -1,25 +1,5 @@
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
-}
-
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
-}
+import { isSameOrigin } from "../_shared/auth.js";
+import { jsonResponse, requireAdmin } from "../_shared/http.js";
 
 const TONE_INSTRUCTIONS = {
   professional: 'Shkruaj me ton profesional, të qartë dhe informues, duke theksuar cilësinë, materialet dhe përdorimin praktik.',
@@ -67,6 +47,9 @@ function buildFallbackDescription({ name, category, price, badge, keywords, tone
 }
 
 export async function onRequestPost(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: 'Kërkesa nuk lejohet.' }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   try {
     const body = await context.request.json();
     const name = (body.name || '').trim();

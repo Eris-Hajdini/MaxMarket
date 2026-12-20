@@ -28,6 +28,32 @@
   --admin-font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
 
+.admin-export-orders-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--admin-text-main);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-export-orders-btn:hover:not(:disabled) {
+  background: var(--admin-blue-bg);
+  border-color: #bfdbfe;
+}
+
+.admin-export-orders-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* ── Admin Layout Container ── */
 .admin-layout {
   display: flex;

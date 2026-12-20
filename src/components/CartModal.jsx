@@ -25,10 +25,10 @@ export default function CartModal({
 
   const totalItems = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const subtotal = cart.reduce((sum, item) => sum + item.price * (item.quantity || 1), 0);
-  const freeShippingThreshold = 50.0;
+  const freeShippingThreshold = 30.0;
   const isFreeShipping = subtotal >= freeShippingThreshold;
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
-  const shippingCost = isFreeShipping || subtotal === 0 ? 0 : 2.0;
+  const shippingCost = isFreeShipping || subtotal === 0 ? 0 : 2.5;
   const grandTotal = subtotal + shippingCost;
 
   return (
@@ -136,9 +136,10 @@ export default function CartModal({
                             <Minus size={13} />
                           </button>
                           <span className="qty-value">{qty}</span>
-                          <button 
+                          <button
                             className="qty-btn"
                             onClick={() => onUpdateQuantity(item.id, 1)}
+                            disabled={qty >= Number(item.stock)}
                             aria-label="Rrit"
                           >
                             <Plus size={13} />

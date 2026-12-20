@@ -1,181 +1,226 @@
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
-}
+import { isSameOrigin } from "../_shared/auth.js";
+import { jsonResponse, requireAdmin } from "../_shared/http.js";
 
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
-}
+const field = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
 
 export async function onRequestGet(context) {
+  const url = new URL(context.request.url);
+  const orderId = field(url.searchParams.get("id"), 100);
+  const phone = field(url.searchParams.get("phone"), 32);
+  if (orderId || phone) {
+    if (!orderId || !phone) return jsonResponse({ success: false, error: "Vendosni numrin e porosisë dhe telefonin." }, 400);
+    const db = context.env.DB;
+    if (!db) return jsonResponse({ error: "Database binding DB not found" }, 503);
+    try {
+      const row = await db.prepare("SELECT orderId, status, createdAt, items, total, transportCompany FROM orders WHERE orderId = ? AND phone = ?")
+        .bind(orderId, phone).first();
+      if (!row) return jsonResponse({ success: false, error: "Porosia nuk u gjet. Kontrolloni të dhënat." }, 404);
+      return jsonResponse({
+        success: true,
+        order: {
+          ...row,
+          items: typeof row.items === "string" ? JSON.parse(row.items || "[]") : (row.items || []),
+          total: Number(row.total || 0),
+        },
+      });
+    } catch (error) {
+      console.error("Could not track order", error);
+      return jsonResponse({ success: false, error: "Porosia nuk mund të kërkohej." }, 500);
+    }
+  }
+
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
-  if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
+  if (!db) return jsonResponse({ error: "Database binding DB not found" }, 500);
 
   try {
-    const { results } = await db.prepare('SELECT * FROM orders ORDER BY createdAt DESC').all();
-    const orders = results.map(row => {
-      const items = typeof row.items === 'string' ? JSON.parse(row.items || '[]') : (row.items || []);
-      return {
-        orderId: row.orderId,
-        id: row.orderId,
-        name: row.name || '',
-        surname: row.surname || '',
-        email: row.email || '',
-        phone: row.phone || '',
-        address: row.address || '',
-        city: row.city || '',
-        items,
-        total: Number(row.total || 0),
-        status: row.status || 'pending',
-        transportCompany: row.transportCompany || '',
-        paymentMethod: row.paymentMethod || 'cod',
-        createdAt: row.createdAt || ''
-      };
-    });
+    const { results } = await db.prepare("SELECT * FROM orders ORDER BY createdAt DESC LIMIT 1000").all();
+    const orders = results.map(row => ({
+      ...row,
+      items: typeof row.items === "string" ? JSON.parse(row.items || "[]") : (row.items || []),
+      total: Number(row.total || 0),
+      paymentMethod: "cod",
+    }));
     return jsonResponse({ success: true, data: orders });
-  } catch (err) {
-    return jsonResponse({ success: false, error: err.message }, 500);
+  } catch (error) {
+    console.error("Could not load admin orders", error);
+    return jsonResponse({ success: false, error: "Porositë nuk mund të ngarkoheshin." }, 500);
   }
 }
 
 export async function onRequestPost(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: "Kërkesa nuk lejohet." }, 403);
   const db = context.env.DB;
-  if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
+  if (!db) return jsonResponse({ error: "Database binding DB not found" }, 503);
+  const contentLength = Number(context.request.headers.get("content-length") || 0);
+  if (contentLength > 32_000) return jsonResponse({ success: false, error: "Porosia është tepër e madhe." }, 413);
+
+  let input;
+  try {
+    input = await context.request.json();
+  } catch {
+    return jsonResponse({ success: false, error: "Të dhënat e porosisë nuk janë të vlefshme." }, 400);
+  }
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return jsonResponse({ success: false, error: "Të dhënat e porosisë nuk janë të vlefshme." }, 400);
+  }
+
+  const order = {
+    name: field(input.name, 100),
+    surname: field(input.surname, 100),
+    email: field(input.email, 254).toLowerCase(),
+    phone: field(input.phone, 32),
+    address: field(input.address, 200),
+    city: field(input.city, 80),
+  };
+  if (Object.values(order).some(value => !value) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(order.email)) {
+    return jsonResponse({ success: false, error: "Plotësoni të dhënat e sakta të kontaktit dhe dërgesës." }, 400);
+  }
+  if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 30) {
+    return jsonResponse({ success: false, error: "Shporta është bosh ose ka shumë artikuj." }, 400);
+  }
+
+  const quantities = new Map();
+  for (const item of input.items) {
+    const id = String(item?.id ?? "");
+    const quantity = Number(item?.quantity);
+    if (!/^[\w-]{1,100}$/.test(id) || !Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+      return jsonResponse({ success: false, error: "Sasia e një produkti nuk është e vlefshme." }, 400);
+    }
+    quantities.set(id, (quantities.get(id) || 0) + quantity);
+  }
+  if (quantities.size > 30 || [...quantities.values()].some(quantity => quantity > 50)) {
+    return jsonResponse({ success: false, error: "Kufiri i sasisë në shportë u tejkalua." }, 400);
+  }
+
+  const products = await Promise.all([...quantities.keys()].map(id =>
+    db.prepare("SELECT id, name, price, oldPrice, image, stock FROM products WHERE id = ?").bind(id).first()
+  ));
+  if (products.some(product => !product)) {
+    return jsonResponse({ success: false, error: "Një produkt në shportë nuk është më i disponueshëm." }, 409);
+  }
+  for (const product of products) {
+    const quantity = quantities.get(String(product.id));
+    if (Number(product.stock) < quantity) {
+      return jsonResponse({ success: false, error: `${product.name}: në stok kanë mbetur ${product.stock}.` }, 409);
+    }
+    if (!Number.isFinite(Number(product.price)) || Number(product.price) <= 0) {
+      return jsonResponse({ success: false, error: `${product.name} ka çmim të pavlefshëm.` }, 409);
+    }
+  }
+
+  const items = products.map(product => ({
+    id: String(product.id),
+    name: String(product.name),
+    image: String(product.image || ""),
+    price: Number(product.price),
+    quantity: quantities.get(String(product.id)),
+  }));
+  const subtotal = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
+  const shipping = subtotal >= 30 ? 0 : 2.5;
+  const total = Math.round((subtotal + shipping) * 100) / 100;
+  const orderId = `MAX-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
+  const createdAt = new Date().toISOString();
+  const newOrder = {
+    orderId,
+    ...order,
+    items,
+    total,
+    status: "pending",
+    transportCompany: "",
+    paymentMethod: "cod",
+    createdAt,
+  };
 
   try {
-    const order = await context.request.json();
-    const orderId = String(order.orderId || order.id || `MAX-${Math.floor(100000 + Math.random() * 900000)}`);
-    const name = order.name || '';
-    const surname = order.surname || '';
-    const email = order.email || '';
-    const phone = order.phone || '';
-    const address = order.address || '';
-    const city = order.city || 'Prishtinë';
-    const items = JSON.stringify(order.items || []);
-    const total = Number(order.total || 0);
-    const status = order.status || 'pending';
-    const transportCompany = order.transportCompany || '';
-    const paymentMethod = order.paymentMethod || 'cod';
-    const createdAt = order.createdAt || new Date().toISOString();
-
     await db.prepare(`
       INSERT INTO orders (orderId, name, surname, email, phone, address, city, items, total, status, transportCompany, paymentMethod, createdAt)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(orderId) DO UPDATE SET
-        name = excluded.name,
-        surname = excluded.surname,
-        email = excluded.email,
-        phone = excluded.phone,
-        address = excluded.address,
-        city = excluded.city,
-        items = excluded.items,
-        total = excluded.total,
-        status = excluded.status,
-        transportCompany = excluded.transportCompany,
-        paymentMethod = excluded.paymentMethod,
-        createdAt = excluded.createdAt
-    `).bind(orderId, name, surname, email, phone, address, city, items, total, status, transportCompany, paymentMethod, createdAt).run();
-
-    // Decrement stock for purchased items if available
-    if (Array.isArray(order.items)) {
-      for (const item of order.items) {
-        if (item.id && item.quantity) {
-          try {
-            await db.prepare(`
-              UPDATE products 
-              SET stock = MAX(0, stock - ?) 
-              WHERE id = ?
-            `).bind(Number(item.quantity), String(item.id)).run();
-          } catch (e) {
-            console.error('Failed to update stock for item', item.id, e);
-          }
-        }
-      }
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', 'cod', ?)
+    `).bind(
+      orderId, order.name, order.surname, order.email, order.phone, order.address,
+      order.city, JSON.stringify(items), total, createdAt
+    ).run();
+    let stock = {};
+    try {
+      const ids = [...quantities.keys()];
+      const placeholders = ids.map(() => "?").join(",");
+      const { results } = await db.prepare(`SELECT id, stock FROM products WHERE id IN (${placeholders})`).bind(...ids).all();
+      stock = Object.fromEntries(results.map(product => [String(product.id), Number(product.stock)]));
+    } catch (error) {
+      console.warn("Order saved; current stock could not be returned", error);
     }
-
-    return jsonResponse({
-      success: true,
-      order: {
-        orderId,
-        id: orderId,
-        name,
-        surname,
-        email,
-        phone,
-        address,
-        city,
-        items: JSON.parse(items),
-        total,
-        status,
-        transportCompany,
-        paymentMethod,
-        createdAt
-      }
-    });
-  } catch (err) {
-    return jsonResponse({ success: false, error: err.message }, 500);
+    return jsonResponse({ success: true, order: newOrder, stock }, 201);
+  } catch (error) {
+    if (String(error).includes("Insufficient stock or unavailable product")) {
+      return jsonResponse({ success: false, error: "Stoku ndryshoi gjatë porosisë. Rifreskoni shportën." }, 409);
+    }
+    console.error("Could not create order", error);
+    return jsonResponse({ success: false, error: "Porosia nuk mund të ruhej. Provoni përsëri." }, 500);
   }
 }
 
 export async function onRequestPut(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: "Kërkesa nuk lejohet." }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
-  if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
+  if (!db) return jsonResponse({ error: "Database binding DB not found" }, 503);
+  if (Number(context.request.headers.get("content-length") || 0) > 8_000) {
+    return jsonResponse({ success: false, error: "Kërkesa është tepër e madhe." }, 413);
+  }
+
+  let body;
+  try {
+    body = await context.request.json();
+  } catch {
+    return jsonResponse({ success: false, error: "Të dhëna të pavlefshme." }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return jsonResponse({ success: false, error: "Të dhëna të pavlefshme." }, 400);
+  }
+  const orderId = field(body.orderId || body.id, 100);
+  const allowedStatuses = ["pending", "on_the_way", "completed"];
+  if (!orderId || (body.status !== undefined && !allowedStatuses.includes(body.status))) {
+    return jsonResponse({ success: false, error: "Statusi ose numri i porosisë nuk është i vlefshëm." }, 400);
+  }
+  const transportCompany = body.transportCompany === undefined
+    ? undefined
+    : field(body.transportCompany, 80);
+  if (body.transportCompany !== undefined && !["", "Posta", "Mikmik", "Posta e shpejtë", "PostaCheetah"].includes(transportCompany)) {
+    return jsonResponse({ success: false, error: "Kompania e transportit nuk është e vlefshme." }, 400);
+  }
 
   try {
-    const body = await context.request.json();
-    const orderId = String(body.orderId || body.id || '');
-    if (!orderId) return jsonResponse({ error: 'Missing order id' }, 400);
-
-    const status = body.status;
-    const transportCompany = body.transportCompany;
-
-    if (status !== undefined && transportCompany !== undefined) {
-      await db.prepare('UPDATE orders SET status = ?, transportCompany = ? WHERE orderId = ?')
-        .bind(status, transportCompany, orderId).run();
-    } else if (status !== undefined) {
-      await db.prepare('UPDATE orders SET status = ? WHERE orderId = ?')
-        .bind(status, orderId).run();
-    } else if (transportCompany !== undefined) {
-      await db.prepare('UPDATE orders SET transportCompany = ? WHERE orderId = ?')
-        .bind(transportCompany, orderId).run();
-    }
-
-    return jsonResponse({ success: true, orderId, status, transportCompany });
-  } catch (err) {
-    return jsonResponse({ success: false, error: err.message }, 500);
+    const result = await db.prepare(`
+      UPDATE orders
+      SET status = COALESCE(?, status), transportCompany = COALESCE(?, transportCompany)
+      WHERE orderId = ?
+    `).bind(body.status ?? null, transportCompany ?? null, orderId).run();
+    if (!result.meta?.changes) return jsonResponse({ success: false, error: "Porosia nuk u gjet." }, 404);
+    return jsonResponse({ success: true, orderId, status: body.status, transportCompany });
+  } catch (error) {
+    console.error("Could not update order", error);
+    return jsonResponse({ success: false, error: "Porosia nuk mund të përditësohej." }, 500);
   }
 }
 
 export async function onRequestDelete(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: "Kërkesa nuk lejohet." }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
-  if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
+  if (!db) return jsonResponse({ error: "Database binding DB not found" }, 503);
 
+  const url = new URL(context.request.url);
+  const id = field(url.searchParams.get("id") || url.searchParams.get("orderId"), 100);
+  if (!id) return jsonResponse({ success: false, error: "Mungon numri i porosisë." }, 400);
   try {
-    const url = new URL(context.request.url);
-    let id = url.searchParams.get('id') || url.searchParams.get('orderId');
-    if (!id) {
-      const body = await context.request.json().catch(() => ({}));
-      id = body.orderId || body.id;
-    }
-    if (!id) return jsonResponse({ error: 'Missing id parameter' }, 400);
-
-    await db.prepare('DELETE FROM orders WHERE orderId = ?').bind(String(id)).run();
+    const result = await db.prepare("DELETE FROM orders WHERE orderId = ?").bind(id).run();
+    if (!result.meta?.changes) return jsonResponse({ success: false, error: "Porosia nuk u gjet." }, 404);
     return jsonResponse({ success: true, id });
-  } catch (err) {
-    return jsonResponse({ success: false, error: err.message }, 500);
+  } catch (error) {
+    console.error("Could not delete order", error);
+    return jsonResponse({ success: false, error: "Porosia nuk mund të fshihej." }, 500);
   }
 }

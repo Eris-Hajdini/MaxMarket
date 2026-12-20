@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { HouseMLogo } from './BrandLogo';
 import {
   Home,
@@ -21,15 +21,14 @@ import {
   MoreHorizontal,
   X,
   Menu,
-  Sparkles,
   BarChart3,
+  Download,
   Plus,
-  Percent,
   Upload
 } from 'lucide-react';
 import DiscountModal from './DiscountModal';
-import CleanHero from './CleanHero';
 import '../admin.css';
+import { prepareImageUpload } from '../utils/imageUpload';
 
 const TRANSPORT_COMPANIES = [
   { value: '', label: '— Zgjidh Kompaninë —' },
@@ -43,9 +42,6 @@ export default function AdminDashboard({
   products,
   orders,
   categories,
-  currentUser,
-  siteSettings,
-  onUpdateSiteSettings,
   onUpdateStatus,
   onDeleteOrder,
   onUpdateTransport,
@@ -64,68 +60,8 @@ export default function AdminDashboard({
   const [selectedTimeframe, setSelectedTimeframe] = useState('30D');
   const [selectedOrderForAction, setSelectedOrderForAction] = useState(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [dateRange, setDateRange] = useState('Oct 1 – Oct 31, 2026');
+  const [dateRange, setDateRange] = useState('30D');
   const [showDateDropdown, setShowDateDropdown] = useState(false);
-
-  // Editing state (Header texts & first photo + floating badges)
-  const [editingForm, setEditingForm] = useState(() => ({
-    topbarText: siteSettings?.topbarText !== undefined ? siteSettings.topbarText : 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
-    heroBadge: siteSettings?.heroBadge !== undefined ? siteSettings.heroBadge : 'Koleksioni i Ri 2026 • MixZone',
-    heroTitle: siteSettings?.heroTitle !== undefined ? siteSettings.heroTitle : 'Gjithçka thelbësore\npër një shtëpi',
-    heroHighlight: siteSettings?.heroHighlight !== undefined ? siteSettings.heroHighlight : 'me stil',
-    heroSubtitle: siteSettings?.heroSubtitle !== undefined ? siteSettings.heroSubtitle : 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
-    heroBtn1: siteSettings?.heroBtn1 !== undefined ? siteSettings.heroBtn1 : 'Eksploro koleksionin',
-    heroBtn2: siteSettings?.heroBtn2 !== undefined ? siteSettings.heroBtn2 : 'Shiko ofertat',
-    heroImage: siteSettings?.heroImage !== undefined ? siteSettings.heroImage : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
-    badgeTopEmoji: siteSettings?.badgeTopEmoji !== undefined ? siteSettings.badgeTopEmoji : '✨',
-    badgeTopTitle: siteSettings?.badgeTopTitle !== undefined ? siteSettings.badgeTopTitle : 'Dizajn Modern',
-    badgeTopSubtitle: siteSettings?.badgeTopSubtitle !== undefined ? siteSettings.badgeTopSubtitle : 'Elegancë & komoditet',
-    badgeBottomEmoji: siteSettings?.badgeBottomEmoji !== undefined ? siteSettings.badgeBottomEmoji : '⭐️',
-    badgeBottomTitle: siteSettings?.badgeBottomTitle !== undefined ? siteSettings.badgeBottomTitle : '4.9 / 5 Vlerësim',
-    badgeBottomSubtitle: siteSettings?.badgeBottomSubtitle !== undefined ? siteSettings.badgeBottomSubtitle : 'Nga blerësit tanë',
-    // Contact info
-    contactPhone: siteSettings?.contactPhone !== undefined ? siteSettings.contactPhone : '+383 44 123 456',
-    contactEmail: siteSettings?.contactEmail !== undefined ? siteSettings.contactEmail : 'info@mixzone-ks.com',
-    contactAddress: siteSettings?.contactAddress !== undefined ? siteSettings.contactAddress : 'Prishtinë, Kosovë',
-    contactHours: siteSettings?.contactHours !== undefined ? siteSettings.contactHours : 'E Hënë – E Shtunë: 08:00 – 20:00',
-    contactBrandDesc: siteSettings?.contactBrandDesc !== undefined ? siteSettings.contactBrandDesc : 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.'
-  }));
-
-  const [editingSavedToast, setEditingSavedToast] = useState(false);
-  const heroFileInputRef = useRef(null);
-
-  useEffect(() => {
-    if (siteSettings) {
-      setEditingForm(prev => ({
-        ...prev,
-        ...siteSettings
-      }));
-    }
-  }, [siteSettings]);
-
-  const handleHeroFileChange = (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (file) {
-      if (file.size > 8 * 1024 * 1024) {
-        alert('Madhësia e fotos nuk duhet të kalojë 8MB.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setEditingForm(prev => ({ ...prev, heroImage: event.target.result }));
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleSaveEditing = (e) => {
-    if (e) e.preventDefault();
-    if (onUpdateSiteSettings) {
-      onUpdateSiteSettings(editingForm);
-    }
-    setEditingSavedToast(true);
-    setTimeout(() => setEditingSavedToast(false), 3000);
-  };
 
   // Discount modal state (Discounts are managed exclusively here)
   const [isDiscountModalOpen, setIsDiscountModalOpen] = useState(false);
@@ -192,7 +128,6 @@ export default function AdminDashboard({
   // Categories modal state
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
-  const [newCatIcon, setNewCatIcon] = useState('Sparkles');
   const [newCatBadge, setNewCatBadge] = useState('');
   const [newCatImage, setNewCatImage] = useState('');
   const newCatFileRef = useRef(null);
@@ -208,24 +143,48 @@ export default function AdminDashboard({
   const [ordersStatusFilter, setOrdersStatusFilter] = useState('all');
 
   // Real data calculations starting strictly from 0
+  const dashboardOrders = useMemo(() => {
+    if (dateRange === 'ALL') return orders;
+    const now = new Date();
+    const start = new Date(now);
+    if (dateRange === 'TODAY') start.setHours(0, 0, 0, 0);
+    else if (dateRange === '7D') start.setDate(start.getDate() - 7);
+    else if (dateRange === '30D') start.setDate(start.getDate() - 30);
+    else if (dateRange === 'YEAR') {
+      start.setMonth(0, 1);
+      start.setHours(0, 0, 0, 0);
+    }
+    return orders.filter((order) => {
+      const createdAt = new Date(order.createdAt);
+      return !Number.isNaN(createdAt.getTime()) && createdAt >= start && createdAt <= now;
+    });
+  }, [orders, dateRange]);
+
   const totalSales = useMemo(() => {
-    return orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-  }, [orders]);
+    return dashboardOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  }, [dashboardOrders]);
 
   const totalSalesFormatted = '€' + totalSales.toFixed(2);
-  const totalOrdersCount = orders.length;
+  const totalOrdersCount = dashboardOrders.length;
   const totalProductsCount = products.length;
+  const dateRangeLabels = {
+    TODAY: 'Sot',
+    '7D': '7 ditët e fundit',
+    '30D': '30 ditët e fundit',
+    YEAR: 'Ky vit',
+    ALL: 'Të gjitha'
+  };
 
   const uniqueCustomersList = useMemo(() => {
     const map = new Map();
-    orders.forEach((o) => {
+    dashboardOrders.forEach((o) => {
       const emailKey = (o.email || '').trim().toLowerCase();
       if (emailKey && !map.has(emailKey)) {
         map.set(emailKey, o);
       }
     });
     return Array.from(map.values());
-  }, [orders]);
+  }, [dashboardOrders]);
 
   const uniqueCustomersCount = uniqueCustomersList.length;
 
@@ -238,7 +197,7 @@ export default function AdminDashboard({
       // Calculate revenue and units from orders
       let orderUnits = 0;
       let orderRevenue = 0;
-      orders.forEach((o) => {
+      dashboardOrders.forEach((o) => {
         if (Array.isArray(o.items)) {
           o.items.forEach((item) => {
             if (String(item.id) === String(prod.id)) {
@@ -250,52 +209,114 @@ export default function AdminDashboard({
         }
       });
 
-      // Growth percentage vs last month
-      // Deterministically calculates the monthly growth percentage (e.g. +34.5%, +28.2%, +19.7%)
-      // and increases dynamically as orders for this product increase!
-      const prodNum = Number(prod.id) || 1;
-      const baseGrowth = 12.0 + (((prodNum * 19) % 220) / 10); // 12.0% to 34.0%
-      const orderBoost = orderUnits * 8.5;
-      const performancePercent = Number((baseGrowth + orderBoost).toFixed(1));
-
-      const displayRev = orderRevenue > 0
-        ? `€${orderRevenue.toFixed(2)}`
-        : `€${(prod.price * (8 + (prodNum % 7))).toFixed(2)}`;
-
       return {
         id: prod.id,
         name: prod.name,
         category: prod.category,
         image: prod.image,
-        revenue: displayRev,
-        performancePercent,
-        trend: `+${performancePercent}%`,
-        unitsSold: orderUnits > 0 ? orderUnits : (8 + (prodNum % 7))
+        revenue: `€${orderRevenue.toFixed(2)}`,
+        unitsSold: orderUnits
       };
     });
 
-    // Sort best product by performance descending
-    return list.sort((a, b) => b.performancePercent - a.performancePercent).slice(0, 5);
-  }, [products, orders]);
+    return list.sort((a, b) => b.unitsSold - a.unitsSold).slice(0, 5);
+  }, [products, dashboardOrders]);
+
+  const visibleOrders = useMemo(() => orders
+    .filter((order) => ordersStatusFilter === 'all' || order.status === ordersStatusFilter)
+    .filter((order) => !ordersSearch
+      || order.orderId.toLowerCase().includes(ordersSearch.toLowerCase())
+      || `${order.name} ${order.surname}`.toLowerCase().includes(ordersSearch.toLowerCase())
+      || order.city?.toLowerCase().includes(ordersSearch.toLowerCase())), [orders, ordersStatusFilter, ordersSearch]);
+
+  const salesChart = useMemo(() => {
+    const now = new Date();
+    const config = selectedTimeframe === '7D'
+      ? { days: 7, buckets: 7 }
+      : selectedTimeframe === '30D'
+        ? { days: 30, buckets: 6 }
+        : selectedTimeframe === '90D'
+          ? { days: 90, buckets: 6 }
+          : { days: 365, buckets: 12 };
+    const start = new Date(now);
+    start.setDate(start.getDate() - config.days);
+    const amounts = Array(config.buckets).fill(0);
+    orders.forEach((order) => {
+      const createdAt = new Date(order.createdAt);
+      if (Number.isNaN(createdAt.getTime()) || createdAt < start || createdAt > now) return;
+      const ratio = (createdAt.getTime() - start.getTime()) / (now.getTime() - start.getTime());
+      const bucket = Math.min(config.buckets - 1, Math.floor(ratio * config.buckets));
+      amounts[bucket] += Number(order.total) || 0;
+    });
+    const maxAmount = Math.max(...amounts, 1);
+    const points = amounts.map((amount, index) => ({
+      x: 50 + (index * 610) / (amounts.length - 1),
+      y: 210 - (amount / maxAmount) * 160,
+      amount,
+      date: new Date(start.getTime() + ((now.getTime() - start.getTime()) * index) / amounts.length)
+    }));
+    const linePath = points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
+    const areaPath = `${linePath} L 660 210 L 50 210 Z`;
+    const chartTotal = amounts.reduce((sum, amount) => sum + amount, 0);
+    return {
+      points,
+      linePath,
+      areaPath,
+      chartTotal,
+      maxAmount,
+      labels: [points[0], points[Math.floor(points.length / 2)], points.at(-1)]
+        .map((point) => point.date.toLocaleDateString('sq-AL', { day: 'numeric', month: 'short' }))
+    };
+  }, [orders, selectedTimeframe]);
+
+  const handleExportOrders = () => {
+    const csvCell = (value) => {
+      let text = String(value ?? '');
+      if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+      return `"${text.replaceAll('"', '""')}"`;
+    };
+    const headers = ['Order ID', 'Date', 'Name', 'Surname', 'Email', 'Phone', 'Address', 'City', 'Items', 'Total EUR', 'Status', 'Transport company'];
+    const rows = visibleOrders.map((order) => [
+      order.orderId,
+      order.createdAt,
+      order.name,
+      order.surname,
+      order.email,
+      order.phone,
+      order.address,
+      order.city,
+      (order.items || []).map((item) => `${item.quantity} x ${item.name} (€${Number(item.price).toFixed(2)})`).join('; '),
+      Number(order.total || 0).toFixed(2),
+      order.status,
+      order.transportCompany
+    ]);
+    const content = `\uFEFF${[headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `maxmarket-porosite-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   // Handle order status update
-  const handleSetOrderStatus = (orderId, newStatus) => {
-    onUpdateStatus(orderId, newStatus);
-    if (selectedOrderForAction && selectedOrderForAction.orderId === orderId) {
+  const handleSetOrderStatus = async (orderId, newStatus) => {
+    const saved = await onUpdateStatus(orderId, newStatus);
+    if (saved && selectedOrderForAction && selectedOrderForAction.orderId === orderId) {
       setSelectedOrderForAction(prev => ({ ...prev, status: newStatus }));
     }
   };
 
   // Handle transport company update
-  const handleSetTransport = (orderId, company) => {
-    onUpdateTransport(orderId, company);
-    if (selectedOrderForAction && selectedOrderForAction.orderId === orderId) {
+  const handleSetTransport = async (orderId, company) => {
+    const saved = await onUpdateTransport(orderId, company);
+    if (saved && selectedOrderForAction && selectedOrderForAction.orderId === orderId) {
       setSelectedOrderForAction(prev => ({ ...prev, transportCompany: company }));
     }
   };
 
   // Handle Add Category Submit
-  const handleCreateCategory = (e) => {
+  const handleCreateCategory = async (e) => {
     e.preventDefault();
     if (!newCatName.trim()) return;
 
@@ -309,9 +330,7 @@ export default function AdminDashboard({
       image: newCatImage || null
     };
 
-    if (onAddCategory) {
-      onAddCategory(newCategory);
-    }
+    if (onAddCategory && !(await onAddCategory(newCategory))) return;
 
     setNewCatName('');
     setNewCatBadge('');
@@ -320,43 +339,41 @@ export default function AdminDashboard({
   };
 
   // Handle category image upload (new)
-  const handleNewCatFileChange = (e) => {
+  const handleNewCatFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => setNewCatImage(evt.target.result);
-    reader.readAsDataURL(file);
+    try {
+      setNewCatImage(await prepareImageUpload(file));
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   // Handle category image upload (edit)
-  const handleEditCatFileChange = (e) => {
+  const handleEditCatFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => setEditCatData(prev => ({ ...prev, image: evt.target.result }));
-    reader.readAsDataURL(file);
+    try {
+      const image = await prepareImageUpload(file);
+      setEditCatData((prev) => ({ ...prev, image }));
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   // Handle Save Edit Category
-  const handleSaveEditCategory = (e) => {
+  const handleSaveEditCategory = async (e) => {
     e.preventDefault();
     if (!editCatData || !editCatData.name.trim()) return;
 
     // Use onAddCategory with the same id to overwrite (upsert)
-    if (onAddCategory) {
-      // We call delete then add, or directly use the update path
-      // Since handleAddCategory checks for duplicate id, we need to delete first
-      if (onDeleteCategory) onDeleteCategory(editCatData.id);
-      setTimeout(() => {
-        onAddCategory({
-          ...editCatData,
-          name: editCatData.name.trim(),
-          badge: editCatData.badge?.trim() || null,
-          image: editCatData.image || null
-        });
-      }, 50);
-    }
-    setEditCatData(null);
+    const saved = await onAddCategory({
+      ...editCatData,
+      name: editCatData.name.trim(),
+      badge: editCatData.badge?.trim() || null,
+      image: editCatData.image || null
+    });
+    if (saved) setEditCatData(null);
   };
 
   return (
@@ -453,16 +470,6 @@ export default function AdminDashboard({
             </div>
           </button>
 
-          <button
-            className={`admin-nav-item ${activeTab === 'editing' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('editing'); setSidebarOpen(false); }}
-          >
-            <div className="nav-item-left">
-              <Edit3 size={19} />
-              <span>Editing</span>
-            </div>
-          </button>
-
         </nav>
 
         {/* Sidebar Footer with Logout only */}
@@ -530,16 +537,17 @@ export default function AdminDashboard({
                     onClick={() => setShowDateDropdown(!showDateDropdown)}
                   >
                     <Calendar size={16} />
-                    <span>{dateRange}</span>
+                    <span>{dateRangeLabels[dateRange]}</span>
                     <ChevronDown size={14} />
                   </button>
 
                   {showDateDropdown && (
                     <div className="admin-profile-menu" style={{ right: 0, width: 220 }}>
-                      <button className="menu-item-btn" onClick={() => { setDateRange('Sot, ' + new Date().toLocaleDateString('sq-AL')); setShowDateDropdown(false); }}>Sot</button>
-                      <button className="menu-item-btn" onClick={() => { setDateRange('7 Ditët e Fundit'); setShowDateDropdown(false); }}>7 Ditët e Fundit</button>
-                      <button className="menu-item-btn" onClick={() => { setDateRange('Oct 1 – Oct 31, 2026'); setShowDateDropdown(false); }}>Oct 1 – Oct 31, 2026</button>
-                      <button className="menu-item-btn" onClick={() => { setDateRange('Viti 2026'); setShowDateDropdown(false); }}>Viti 2026</button>
+                      {Object.entries(dateRangeLabels).map(([value, label]) => (
+                        <button key={value} className="menu-item-btn" onClick={() => { setDateRange(value); setShowDateDropdown(false); }}>
+                          {label}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -554,10 +562,10 @@ export default function AdminDashboard({
                       <ShoppingCart size={24} />
                     </div>
                     <div className="stat-card-info">
-                      <span className="stat-label">Total Sales</span>
+                      <span className="stat-label">Vlera e porosive</span>
                       <h3 className="stat-value">{totalSalesFormatted}</h3>
                       <span className="stat-trend" style={{ color: totalSales > 0 ? '#16a34a' : '#64748b' }}>
-                        <TrendingUp size={13} /> {totalSales > 0 ? '+100%' : '0%'}
+                        {dateRangeLabels[dateRange]}
                       </span>
                     </div>
                   </div>
@@ -582,7 +590,7 @@ export default function AdminDashboard({
                       <span className="stat-label">Porositë</span>
                       <h3 className="stat-value">{totalOrdersCount}</h3>
                       <span className="stat-trend" style={{ color: totalOrdersCount > 0 ? '#16a34a' : '#64748b' }}>
-                        <TrendingUp size={13} /> {totalOrdersCount > 0 ? `+${totalOrdersCount} të reja` : '0 të reja'}
+                        {totalOrdersCount} në periudhë
                       </span>
                     </div>
                   </div>
@@ -632,7 +640,7 @@ export default function AdminDashboard({
                       <span className="stat-label">Customers</span>
                       <h3 className="stat-value">{uniqueCustomersCount}</h3>
                       <span className="stat-trend" style={{ color: uniqueCustomersCount > 0 ? '#16a34a' : '#64748b' }}>
-                        <TrendingUp size={13} /> {uniqueCustomersCount > 0 ? `+${uniqueCustomersCount} të regjistruar` : '0 të regjistruar'}
+                        {uniqueCustomersCount} me porosi
                       </span>
                     </div>
                   </div>
@@ -655,7 +663,7 @@ export default function AdminDashboard({
                   <div className="panel-header-row">
                     <h3 className="panel-title-with-icon">
                       <BarChart3 size={20} color="#2563eb" />
-                      <span>Sales Overview</span>
+                      <span>Vlera e porosive sipas datës</span>
                     </h3>
 
                     <div className="timeframe-pill-group">
@@ -689,76 +697,41 @@ export default function AdminDashboard({
                       <line x1="50" y1="210" x2="680" y2="210" stroke="#f1f5f9" strokeWidth="1" />
 
                       {/* Y-Axis Labels */}
-                      <text x="15" y="34" fill="#94a3b8" fontSize="11" fontWeight="600">
-                        {totalSales > 0 ? `€${Math.ceil(totalSales * 1.2)}` : '€100'}
-                      </text>
-                      <text x="15" y="79" fill="#94a3b8" fontSize="11" fontWeight="600">
-                        {totalSales > 0 ? `€${Math.ceil(totalSales * 0.9)}` : '€75'}
-                      </text>
-                      <text x="15" y="124" fill="#94a3b8" fontSize="11" fontWeight="600">
-                        {totalSales > 0 ? `€${Math.ceil(totalSales * 0.6)}` : '€50'}
-                      </text>
-                      <text x="15" y="169" fill="#94a3b8" fontSize="11" fontWeight="600">
-                        {totalSales > 0 ? `€${Math.ceil(totalSales * 0.3)}` : '€25'}
-                      </text>
+                      <text x="15" y="34" fill="#94a3b8" fontSize="11" fontWeight="600">€{Math.ceil(salesChart.maxAmount)}</text>
+                      <text x="15" y="79" fill="#94a3b8" fontSize="11" fontWeight="600">€{Math.ceil(salesChart.maxAmount * 0.75)}</text>
+                      <text x="15" y="124" fill="#94a3b8" fontSize="11" fontWeight="600">€{Math.ceil(salesChart.maxAmount * 0.5)}</text>
+                      <text x="15" y="169" fill="#94a3b8" fontSize="11" fontWeight="600">€{Math.ceil(salesChart.maxAmount * 0.25)}</text>
                       <text x="25" y="214" fill="#94a3b8" fontSize="11" fontWeight="600">€0</text>
 
-                      {totalSales === 0 ? (
-                        <>
-                          <line x1="50" y1="210" x2="660" y2="210" stroke="#2563eb" strokeWidth="2.5" />
-                          <circle cx="50" cy="210" r="4" fill="#2563eb" />
-                          <circle cx="200" cy="210" r="4" fill="#2563eb" />
-                          <circle cx="350" cy="210" r="4" fill="#2563eb" />
-                          <circle cx="500" cy="210" r="4" fill="#2563eb" />
-                          <circle cx="660" cy="210" r="5" fill="#2563eb" stroke="#ffffff" strokeWidth="2" />
-                        </>
-                      ) : (
-                        <>
-                          <path
-                            d="M 50 210 
-                               C 100 200, 150 170, 250 145 
-                               C 350 120, 450 100, 550 80 
-                               C 600 70, 630 60, 660 55 
-                               L 660 210 L 50 210 Z"
-                            fill="url(#chartGradient)"
-                          />
-                          <path
-                            d="M 50 210 
-                               C 100 200, 150 170, 250 145 
-                               C 350 120, 450 100, 550 80 
-                               C 600 70, 630 60, 660 55"
-                            fill="none"
-                            stroke="#2563eb"
-                            strokeWidth="3.2"
-                            strokeLinecap="round"
-                          />
-                          <circle cx="50" cy="210" r="4" fill="#2563eb" />
-                          <circle cx="250" cy="145" r="4" fill="#2563eb" />
-                          <circle cx="450" cy="100" r="4" fill="#2563eb" />
-                          <circle cx="660" cy="55" r="6" fill="#2563eb" stroke="#ffffff" strokeWidth="2.5" />
-                          <line x1="660" y1="55" x2="660" y2="210" stroke="#2563eb" strokeDasharray="3,3" strokeWidth="1.5" />
-                        </>
-                      )}
+                      <path d={salesChart.areaPath} fill="url(#chartGradient)" opacity={salesChart.chartTotal ? 1 : 0} />
+                      <path d={salesChart.linePath} fill="none" stroke="#2563eb" strokeWidth="3.2" strokeLinecap="round" />
+                      {salesChart.points.map((point, index) => (
+                        <circle
+                          key={index}
+                          cx={point.x}
+                          cy={point.y}
+                          r={index === salesChart.points.length - 1 ? 5 : 3.5}
+                          fill="#2563eb"
+                          stroke={index === salesChart.points.length - 1 ? '#ffffff' : 'none'}
+                          strokeWidth="2"
+                        />
+                      ))}
                     </svg>
 
                     <div
                       className="chart-tooltip-badge"
                       style={{
                         position: 'absolute',
-                        top: totalSales > 0 ? '12px' : '170px',
+                        top: salesChart.chartTotal > 0 ? '12px' : '170px',
                         right: '28px'
                       }}
                     >
-                      {totalSalesFormatted}
+                      €{salesChart.chartTotal.toFixed(2)}
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 40px 0 50px', fontSize: '0.8rem', color: '#94a3b8', fontWeight: '600' }}>
-                    <span>Oct 1</span>
-                    <span>Oct 7</span>
-                    <span>Oct 14</span>
-                    <span>Oct 21</span>
-                    <span>Oct 31</span>
+                    {salesChart.labels.map((label) => <span key={label}>{label}</span>)}
                   </div>
                 </div>
 
@@ -903,7 +876,7 @@ export default function AdminDashboard({
                         <span>Performanca e Produkteve</span>
                       </h3>
                       <p style={{ margin: '3px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
-                        Renditur sipas rritjes dhe performancës krahasuar me muajin e kaluar
+                        Renditur sipas njësive të porositura në periudhën e zgjedhur
                       </p>
                     </div>
                     <span className="view-all-link" onClick={() => setActiveTab('products')} style={{ cursor: 'pointer' }}>
@@ -934,15 +907,15 @@ export default function AdminDashboard({
                           <img src={item.image} alt={item.name} className="perf-item-thumb" />
                           <div className="perf-item-meta">
                             <h4>{item.name}</h4>
-                            <span>{item.category} • {item.unitsSold} shitje</span>
+                            <span>{item.category} • {item.unitsSold} njësi të porositura</span>
                           </div>
                         </div>
 
                         <div className="perf-item-right">
                           <div className="perf-revenue-box">
                             <span className="perf-rev-val">{item.revenue}</span>
-                            <span className="perf-trend-val" style={{ color: '#059669', fontWeight: '700', fontSize: '0.8rem' }}>
-                              ↑ {item.trend} <small style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: '500' }}>vs muaji i kaluar</small>
+                            <span className="perf-trend-val" style={{ color: '#64748b', fontWeight: '600', fontSize: '0.8rem' }}>
+                              {item.unitsSold} copë të shitura
                             </span>
                           </div>
                           <svg className="perf-sparkline" viewBox="0 0 80 30">
@@ -973,6 +946,9 @@ export default function AdminDashboard({
                     Përditësoni statusin, caktoni kompaninë e transportit dhe ndiqni dërgesat në kohë reale.
                   </p>
                 </div>
+                <button className="admin-export-orders-btn" type="button" onClick={handleExportOrders} disabled={visibleOrders.length === 0}>
+                  <Download size={16} /> Eksporto CSV ({visibleOrders.length})
+                </button>
               </div>
 
               {/* Orders Filters & Search */}
@@ -1027,10 +1003,9 @@ export default function AdminDashboard({
                         </td>
                       </tr>
                     ) : (
-                      orders
-                        .filter(o => ordersStatusFilter === 'all' || o.status === ordersStatusFilter)
-                        .filter(o => !ordersSearch || o.orderId.toLowerCase().includes(ordersSearch.toLowerCase()) || (o.name + ' ' + o.surname).toLowerCase().includes(ordersSearch.toLowerCase()) || o.city?.toLowerCase().includes(ordersSearch.toLowerCase()))
-                        .map((order) => (
+                      visibleOrders.length === 0 ? (
+                        <tr><td colSpan="8" style={{ textAlign: 'center', padding: '38px', color: '#64748b' }}>Nuk u gjet asnjë porosi për këtë filtër.</td></tr>
+                      ) : visibleOrders.map((order) => (
                           <tr key={order.orderId}>
                             <td><strong>{order.orderId}</strong></td>
                             <td>
@@ -1830,668 +1805,6 @@ export default function AdminDashboard({
             );
           })()}
 
-          {/* TAB 8: EDITING (Site Content, First Photo & Header Texts) */}
-          {activeTab === 'editing' && (
-            <div className="dashboard-panel-card">
-              <div className="panel-header-row" style={{ alignItems: 'flex-start' }}>
-                <div>
-                  <h2 style={{ margin: '0 0 4px', fontSize: '1.4rem' }}>Editing & Përmbajtja e Faqes</h2>
-                  <p style={{ margin: 0, color: '#64748b', fontSize: '0.9rem' }}>
-                    Ndryshoni foton e parë dhe tekstet nën header të dyqanit MixZone.
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  {editingSavedToast && (
-                    <span style={{ 
-                      background: '#dcfce7', 
-                      color: '#15803d', 
-                      padding: '6px 14px', 
-                      borderRadius: '8px', 
-                      fontSize: '0.85rem', 
-                      fontWeight: '600' 
-                    }}>
-                      ✓ U ruajtën me sukses!
-                    </span>
-                  )}
-                  <button 
-                    type="button" 
-                    className="add-product-main-btn"
-                    onClick={handleSaveEditing}
-                    style={{ margin: 0 }}
-                  >
-                    Ruaj Ndryshimet
-                  </button>
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveEditing} style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginTop: '20px' }}>
-                {/* ── SEKSIONI 1: FOTOJA E PARË (HERO MAIN PHOTO) ── */}
-                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                  <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
-                    📸 Fotoja e Parë (Hero Photo)
-                  </h3>
-                  <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '0.85rem' }}>
-                    Kjo është fotografia e parë kryesore që shfaqet nën header në faqen kryesore.
-                  </p>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) 240px', gap: '20px', alignItems: 'start' }}>
-                    <div>
-                      {/* Browse PC Button */}
-                      <div 
-                        className="modern-file-dropzone"
-                        onClick={() => heroFileInputRef.current && heroFileInputRef.current.click()}
-                        title="Kliko për të zgjedhur foto nga kompjuteri"
-                        style={{ cursor: 'pointer', marginBottom: '14px' }}
-                      >
-                        <input
-                          type="file"
-                          ref={heroFileInputRef}
-                          accept="image/*"
-                          style={{ display: 'none' }}
-                          onChange={handleHeroFileChange}
-                        />
-                        <div className="dropzone-icon-circle">
-                          <Upload size={22} color="#ea580c" />
-                        </div>
-                        <div className="dropzone-text-group">
-                          <span className="dropzone-main-text">
-                            <strong>Zgjidh foton nga kompjuteri (Browse PC)</strong>
-                          </span>
-                          <span className="dropzone-sub-text">
-                            Kliko këtu për të ngarkuar foto nga PC (PNG, JPG, WEBP)
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* URL input fallback */}
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#475569', marginBottom: '4px' }}>
-                          Ose vendos URL-në e fotos:
-                        </label>
-                        <input
-                          type="text"
-                          className="modern-input no-icon"
-                          style={{ width: '100%' }}
-                          value={editingForm.heroImage?.startsWith('data:') ? '' : (editingForm.heroImage || '')}
-                          placeholder="https://images.unsplash.com/..."
-                          onChange={(e) => setEditingForm(prev => ({ ...prev, heroImage: e.target.value }))}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Live Preview Card */}
-                    <div style={{ textAlign: 'center' }}>
-                      <span style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748b', marginBottom: '6px' }}>
-                        Pamja Paraprake (Preview):
-                      </span>
-                      <div style={{ 
-                        width: '100%', 
-                        height: '180px', 
-                        borderRadius: '12px', 
-                        overflow: 'hidden', 
-                        border: '2px solid #e2e8f0', 
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-                        background: '#fff'
-                      }}>
-                        <img 
-                          src={editingForm.heroImage} 
-                          alt="Hero Preview" 
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85'; }}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        style={{
-                          marginTop: '8px',
-                          background: 'none',
-                          border: 'none',
-                          color: '#ea580c',
-                          fontSize: '0.8rem',
-                          fontWeight: '600',
-                          cursor: 'pointer'
-                        }}
-                        onClick={() => setEditingForm(prev => ({ ...prev, heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85' }))}
-                      >
-                        Rivendos foton origjinale
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── SEKSIONI 1B: TEKSTET MBI FOTO (TOP-LEFT & BOTTOM-RIGHT) ── */}
-                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                  <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
-                    🏷️ Tekstet Mbi Foto (Top-Left & Bottom-Right)
-                  </h3>
-                  <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '0.85rem' }}>
-                    Ndryshoni etiketat lundruese që shfaqen sipër-majtas dhe poshtë-djathtas mbi foton kryesore.
-                  </p>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-                    {/* Top Left Badge Card */}
-                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize: '1.1rem' }}>↖️</span>
-                          <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Sipër-Majtas (Top Left)</strong>
-                        </div>
-                        {editingForm.badgeTopTitle ? (
-                          <button
-                            type="button"
-                            style={{
-                              background: '#fee2e2',
-                              color: '#b91c1c',
-                              border: '1px solid #fecaca',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              fontSize: '0.75rem',
-                              fontWeight: '600',
-                              cursor: 'pointer'
-                            }}
-                            onClick={() => setEditingForm(prev => ({ ...prev, badgeTopTitle: '', badgeTopSubtitle: '', badgeTopEmoji: '' }))}
-                            title="Hiq plotësisht këtë etiketë nga fotoja"
-                          >
-                            ✕ Hiq nga fotoja
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            style={{
-                              background: '#eff6ff',
-                              color: '#1d4ed8',
-                              border: '1px solid #bfdbfe',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              fontSize: '0.75rem',
-                              fontWeight: '600',
-                              cursor: 'pointer'
-                            }}
-                            onClick={() => setEditingForm(prev => ({ ...prev, badgeTopTitle: 'Dizajn Modern', badgeTopSubtitle: 'Elegancë & komoditet', badgeTopEmoji: '✨' }))}
-                          >
-                            + Shto etiketën
-                          </button>
-                        )}
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '10px', marginBottom: '10px' }}>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                            Emoji / Ikona:
-                          </label>
-                          <input
-                            type="text"
-                            className="modern-input no-icon"
-                            style={{ textAlign: 'center', fontSize: '1.1rem' }}
-                            value={editingForm.badgeTopEmoji || ''}
-                            placeholder="✨"
-                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopEmoji: e.target.value }))}
-                          />
-                        </div>
-
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                            Titulli: (Lëre bosh për ta hequr)
-                          </label>
-                          <input
-                            type="text"
-                            className="modern-input no-icon"
-                            placeholder="Dizajn Modern (bosh = e hequr)"
-                            value={editingForm.badgeTopTitle || ''}
-                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopTitle: e.target.value }))}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                          Nëntitulli i etiketës:
-                        </label>
-                        <input
-                          type="text"
-                          className="modern-input no-icon"
-                          placeholder="Elegancë & komoditet"
-                          value={editingForm.badgeTopSubtitle || ''}
-                          onChange={(e) => setEditingForm(prev => ({ ...prev, badgeTopSubtitle: e.target.value }))}
-                        />
-                      </div>
-                      {!editingForm.badgeTopTitle && (
-                        <span style={{ display: 'block', marginTop: '6px', fontSize: '0.75rem', color: '#dc2626', fontWeight: '600' }}>
-                          ✕ Kjo etiketë është e hequr nga fotoja
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Bottom Right Badge Card */}
-                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize: '1.1rem' }}>↘️</span>
-                          <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Etiketa Poshtë-Djathtas (Bottom Right)</strong>
-                        </div>
-                        {editingForm.badgeBottomTitle ? (
-                          <button
-                            type="button"
-                            style={{
-                              background: '#fee2e2',
-                              color: '#b91c1c',
-                              border: '1px solid #fecaca',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              fontSize: '0.75rem',
-                              fontWeight: '600',
-                              cursor: 'pointer'
-                            }}
-                            onClick={() => setEditingForm(prev => ({ ...prev, badgeBottomTitle: '', badgeBottomSubtitle: '', badgeBottomEmoji: '' }))}
-                            title="Hiq plotësisht këtë etiketë nga fotoja"
-                          >
-                            ✕ Hiq nga fotoja
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            style={{
-                              background: '#eff6ff',
-                              color: '#1d4ed8',
-                              border: '1px solid #bfdbfe',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              fontSize: '0.75rem',
-                              fontWeight: '600',
-                              cursor: 'pointer'
-                            }}
-                            onClick={() => setEditingForm(prev => ({ ...prev, badgeBottomTitle: '4.9 / 5 Vlerësim', badgeBottomSubtitle: 'Nga blerësit tanë', badgeBottomEmoji: '⭐️' }))}
-                          >
-                            + Shto etiketën
-                          </button>
-                        )}
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '10px', marginBottom: '10px' }}>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                            Emoji / Ikona:
-                          </label>
-                          <input
-                            type="text"
-                            className="modern-input no-icon"
-                            style={{ textAlign: 'center', fontSize: '1.1rem' }}
-                            value={editingForm.badgeBottomEmoji || ''}
-                            placeholder="⭐️"
-                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomEmoji: e.target.value }))}
-                          />
-                        </div>
-
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                            Titulli: (Lëre bosh për ta hequr)
-                          </label>
-                          <input
-                            type="text"
-                            className="modern-input no-icon"
-                            placeholder="4.9 / 5 Vlerësim (bosh = e hequr)"
-                            value={editingForm.badgeBottomTitle || ''}
-                            onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomTitle: e.target.value }))}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                          Nëntitulli i etiketës:
-                        </label>
-                        <input
-                          type="text"
-                          className="modern-input no-icon"
-                          placeholder="Nga blerësit tanë"
-                          value={editingForm.badgeBottomSubtitle || ''}
-                          onChange={(e) => setEditingForm(prev => ({ ...prev, badgeBottomSubtitle: e.target.value }))}
-                        />
-                      </div>
-                      {!editingForm.badgeBottomTitle && (
-                        <span style={{ display: 'block', marginTop: '6px', fontSize: '0.75rem', color: '#dc2626', fontWeight: '600' }}>
-                          ✕ Kjo etiketë është e hequr nga fotoja
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── SEKSIONI 2: TEKSTET NËN HEADER ── */}
-                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                  <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
-                    ✍️ Tekstet Nën Header & Shiriti Kryesor
-                  </h3>
-                  <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '0.85rem' }}>
-                    Ndryshoni titullin kryesor, nëntitullin, etiketën dhe tekstet e butonave.
-                  </p>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                    {/* Top Announcement Bar Text */}
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        Teksti i Shiritit të Njoftimeve (Top Announcement Bar):
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        value={editingForm.topbarText || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, topbarText: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Hero Badge */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        Etiketa / Badge e Koleksionit:
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        value={editingForm.heroBadge || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, heroBadge: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Hero Title Highlight Word */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        Teksti i Theksuar me Ngjyrë (Highlight):
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        value={editingForm.heroHighlight !== undefined ? editingForm.heroHighlight : ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, heroHighlight: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Hero Title */}
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        Titulli Kryesor (Hero Title):
-                      </label>
-                      <textarea
-                        rows={2}
-                        className="modern-textarea"
-                        style={{ width: '100%' }}
-                        value={editingForm.heroTitle || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, heroTitle: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Hero Subtitle */}
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        Nëntitulli (Hero Subtitle):
-                      </label>
-                      <textarea
-                        rows={2}
-                        className="modern-textarea"
-                        style={{ width: '100%' }}
-                        value={editingForm.heroSubtitle || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, heroSubtitle: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Button 1 Text */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        Teksti i Butonit 1 (Eksploro):
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        value={editingForm.heroBtn1 || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, heroBtn1: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Button 2 Text */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        Teksti i Butonit 2 (Ofertat):
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        value={editingForm.heroBtn2 || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, heroBtn2: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── SEKSIONI 3: KONTAKTI (FOOTER) ── */}
-                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                  <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0f172a' }}>
-                    📞 Informacioni i Kontaktit (Footer)
-                  </h3>
-                  <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '0.85rem' }}>
-                    Ndryshoni numrin e telefonit, emailin, adresën, orarin dhe përshkrimin e dyqanit që shfaqen në fund të faqes.
-                  </p>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                    {/* Phone */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        📱 Numri i Telefonit:
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        placeholder="+383 44 000 000"
-                        value={editingForm.contactPhone || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactPhone: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Email */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        ✉️ Email:
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        placeholder="info@mixzone-ks.com"
-                        value={editingForm.contactEmail || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactEmail: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Address */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        📍 Adresa:
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        placeholder="Prishtinë, Kosovë"
-                        value={editingForm.contactAddress || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactAddress: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Hours */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        🕐 Orari i Punës:
-                      </label>
-                      <input
-                        type="text"
-                        className="modern-input no-icon"
-                        style={{ width: '100%' }}
-                        placeholder="E Hënë – E Shtunë: 08:00 – 20:00"
-                        value={editingForm.contactHours || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactHours: e.target.value }))}
-                      />
-                    </div>
-
-                    {/* Brand description */}
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                        📝 Përshkrimi i Dyqanit (shfaqet në Footer):
-                      </label>
-                      <textarea
-                        rows={3}
-                        className="modern-textarea"
-                        style={{ width: '100%' }}
-                        placeholder="Gjithçka thelbësore për një shtëpi..."
-                        value={editingForm.contactBrandDesc || ''}
-                        onChange={(e) => setEditingForm(prev => ({ ...prev, contactBrandDesc: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── SEKSIONI 4: PAMJA E DREJTPËRDREJTË E DYQANIT (LIVE STOREFRONT PREVIEW) ── */}
-                <div style={{ 
-                  background: '#ffffff', 
-                  padding: '24px', 
-                  borderRadius: '16px', 
-                  border: '1px solid #e2e8f0', 
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.04)' 
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
-                    <div>
-                      <h3 style={{ margin: '0 0 4px', fontSize: '1.15rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>👁️</span> Pamja e Drejtpërdrejtë e Dyqanit (Live Preview)
-                      </h3>
-                      <p style={{ margin: 0, color: '#64748b', fontSize: '0.85rem' }}>
-                        Kështu do të shfaqet në kohë reale faqja juaj në dyqan me të gjitha ndryshimet e bëra:
-                      </p>
-                    </div>
-                    <span style={{ 
-                      fontSize: '0.78rem', 
-                      background: '#ecfdf5', 
-                      color: '#047857', 
-                      padding: '4px 10px', 
-                      borderRadius: '9999px', 
-                      fontWeight: '700' 
-                    }}>
-                      ● Live Sync
-                    </span>
-                  </div>
-
-                  {/* Mock Browser Frame */}
-                  <div style={{ 
-                    border: '1.5px solid #e2e8f0', 
-                    borderRadius: '12px', 
-                    overflow: 'hidden', 
-                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05)' 
-                  }}>
-                    {/* Mock Browser Topbar */}
-                    <div style={{ 
-                      background: '#f8fafc', 
-                      padding: '8px 14px', 
-                      borderBottom: '1px solid #e2e8f0', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '8px' 
-                    }}>
-                      <div style={{ display: 'flex', gap: '5px' }}>
-                        <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#ef4444' }} />
-                        <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#f59e0b' }} />
-                        <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#10b981' }} />
-                      </div>
-                      <div style={{ 
-                        margin: '0 auto', 
-                        background: '#ffffff', 
-                        padding: '2px 14px', 
-                        borderRadius: '6px', 
-                        fontSize: '0.75rem', 
-                        color: '#64748b', 
-                        border: '1px solid #e2e8f0' 
-                      }}>
-                        https://mixzone-ks.com
-                      </div>
-                    </div>
-
-                    {/* Live Announcement Topbar */}
-                    <div style={{ 
-                      background: '#111827', 
-                      color: '#fff', 
-                      padding: '8px 16px', 
-                      fontSize: '0.82rem', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      gap: '8px' 
-                    }}>
-                      <Sparkles size={13} color="#f59e0b" />
-                      <span>{editingForm.topbarText || 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta'}</span>
-                    </div>
-
-                    {/* Live Hero Component Render with current editing values */}
-                    <CleanHero 
-                      settings={editingForm}
-                      onShopNow={() => {}}
-                      onViewOffers={() => {}}
-                    />
-                  </div>
-                </div>
-
-                {/* Bottom Actions Row */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                  <button
-                    type="button"
-                    style={{
-                      background: '#f1f5f9',
-                      border: '1px solid #cbd5e1',
-                      color: '#475569',
-                      padding: '10px 20px',
-                      borderRadius: '8px',
-                      fontSize: '0.9rem',
-                      fontWeight: '600',
-                      cursor: 'pointer'
-                    }}
-                    onClick={() => {
-                      setEditingForm({
-                        topbarText: 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
-                        heroBadge: 'Koleksioni i Ri 2026 • MixZone',
-                        heroTitle: 'Gjithçka thelbësore\npër një shtëpi',
-                        heroHighlight: 'me stil',
-                        heroSubtitle: 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
-                        heroBtn1: 'Eksploro koleksionin',
-                        heroBtn2: 'Shiko ofertat',
-                        heroImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85',
-                        badgeTopEmoji: '✨',
-                        badgeTopTitle: 'Dizajn Modern',
-                        badgeTopSubtitle: 'Elegancë & komoditet',
-                        badgeBottomEmoji: '⭐️',
-                        badgeBottomTitle: '4.9 / 5 Vlerësim',
-                        badgeBottomSubtitle: 'Nga blerësit tanë',
-                        contactPhone: '+383 44 123 456',
-                        contactEmail: 'info@mixzone-ks.com',
-                        contactAddress: 'Prishtinë, Kosovë',
-                        contactHours: 'E Hënë – E Shtunë: 08:00 – 20:00',
-                        contactBrandDesc: 'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.'
-                      });
-                    }}
-                  >
-                    Rivendos të Gjitha të Paracaktuarat
-                  </button>
-                  <button
-                    type="submit"
-                    className="add-product-main-btn"
-                    style={{ margin: 0, padding: '10px 28px' }}
-                  >
-                    Ruaj Ndryshimet
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
 
         </main>
       </div>
