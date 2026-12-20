@@ -76,6 +76,7 @@ export default function AdminDashboard({
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryFilter, setInventoryFilter] = useState('all'); // 'all', 'in_stock', 'low_stock', 'out_of_stock'
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('all');
+  const [showInventoryCategories, setShowInventoryCategories] = useState(false);
 
   const handleQuickStockStep = (productId, delta) => {
     const prod = products.find(p => String(p.id) === String(productId));
@@ -1528,28 +1529,55 @@ export default function AdminDashboard({
                   </div>
                 </div>
 
-                {/* Category Filter Buttons */}
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                {/* Category Filter */}
+                <div style={{ position: 'relative', display: 'inline-block', marginBottom: '14px' }}>
                   <button
-                    className={`status-filter-tab ${inventoryCategoryFilter === 'all' ? 'active' : ''}`}
-                    onClick={() => setInventoryCategoryFilter('all')}
+                    type="button"
+                    className={`status-filter-tab ${showInventoryCategories ? 'active' : ''}`}
+                    onClick={() => setShowInventoryCategories((isOpen) => !isOpen)}
+                    aria-expanded={showInventoryCategories}
+                    aria-controls="inventory-category-options"
                   >
-                    Të Gjitha Kategoritë ({products.length})
+                    Kategoritë <ChevronDown size={15} />
                   </button>
-                  {categories
-                    .filter(c => c.id !== 'all' && c.id !== 'offers')
-                    .map(cat => {
-                      const count = products.filter(p => p.category === cat.id).length;
-                      return (
-                        <button
-                          key={cat.id}
-                          className={`status-filter-tab ${inventoryCategoryFilter === cat.id ? 'active' : ''}`}
-                          onClick={() => setInventoryCategoryFilter(cat.id)}
-                        >
-                          {cat.name} ({count})
-                        </button>
-                      );
-                    })}
+                  {showInventoryCategories && (
+                    <div
+                      className="admin-profile-menu"
+                      id="inventory-category-options"
+                      role="group"
+                      aria-label="Zgjidh kategorinë e magazinës"
+                      style={{ left: 0, right: 'auto', width: 'min(280px, calc(100vw - 48px))' }}
+                    >
+                      <button
+                        type="button"
+                        className="menu-item-btn"
+                        onClick={() => {
+                          setInventoryCategoryFilter('all');
+                          setShowInventoryCategories(false);
+                        }}
+                      >
+                        Të gjitha kategoritë ({products.length})
+                      </button>
+                      {categories
+                        .filter((category) => category.id !== 'all' && category.id !== 'offers')
+                        .map((category) => {
+                          const count = products.filter((product) => product.category === category.id).length;
+                          return (
+                            <button
+                              type="button"
+                              key={category.id}
+                              className="menu-item-btn"
+                              onClick={() => {
+                                setInventoryCategoryFilter(category.id);
+                                setShowInventoryCategories(false);
+                              }}
+                            >
+                              {category.name} ({count})
+                            </button>
+                          );
+                        })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Search & Status Filters */}
