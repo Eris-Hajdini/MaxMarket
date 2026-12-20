@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, Box, Sparkles, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, PackageCheck, Sparkles, Truck } from 'lucide-react';
 import ProductCard from './ProductCard';
 
 const CATEGORY_IMAGES = {
@@ -11,13 +11,25 @@ const CATEGORY_IMAGES = {
   home: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'
 };
 
-function ProductGrid({ products, wishlist, onToggleWishlist, onAddToCart, onQuickView }) {
+function getNewestProducts(products) {
+  return [...products].sort((a, b) => {
+    const aCreated = Date.parse(a.createdAt || '');
+    const bCreated = Date.parse(b.createdAt || '');
+    if (Number.isFinite(aCreated) && Number.isFinite(bCreated)) return bCreated - aCreated;
+    if (Number.isFinite(aCreated)) return -1;
+    if (Number.isFinite(bCreated)) return 1;
+    return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
+  });
+}
+
+function ProductGrid({ products, categories, wishlist, onToggleWishlist, onAddToCart, onQuickView }) {
   return (
     <div className="storefront-product-grid">
       {products.map((product) => (
         <ProductCard
           key={product.id}
           product={product}
+          categoryName={categories.find((category) => String(category.id) === String(product.category))?.name}
           isWishlisted={wishlist.some((item) => String(item.id) === String(product.id))}
           onToggleWishlist={onToggleWishlist}
           onAddToCart={onAddToCart}
@@ -32,7 +44,6 @@ export default function StorefrontHome({
   products = [],
   categories = [],
   wishlist = [],
-  settings = {},
   onSelectCategory,
   onShowAll,
   onShowOffers,
@@ -40,130 +51,177 @@ export default function StorefrontHome({
   onAddToCart,
   onQuickView
 }) {
-  const categoriesToShow = categories.filter((category) => category.id !== 'all' && category.id !== 'offers');
-  const bestsellers = [...products]
-    .sort((a, b) => Number(b.reviews || 0) - Number(a.reviews || 0))
-    .slice(0, 4);
-  const offers = products
+  const visibleCategories = categories.filter((category) => category.id !== 'all' && category.id !== 'offers');
+  const featuredProducts = [...products]
+    .filter((product) => Number(product.stock) > 0)
+    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0) || Number(b.reviews || 0) - Number(a.reviews || 0));
+  const deals = products
     .filter((product) => Number(product.oldPrice) > Number(product.price))
-    .slice(0, 4);
-  const latest = [...products]
-    .sort((a, b) => Number(b.id) - Number(a.id))
-    .slice(0, 4);
-  const heroImage = settings.heroImageCustom && settings.heroImage
-    ? settings.heroImage
-    : '/mixzone-hero-products-transparent.png';
-  const featuredProduct = bestsellers[0];
+    .sort((a, b) => (Number(b.oldPrice) - Number(b.price)) - (Number(a.oldPrice) - Number(a.price)));
+  const newestProducts = getNewestProducts(products);
+  const heroProduct = featuredProducts[0] || products[0];
+  const secondaryHeroProduct = featuredProducts.find((product) => String(product.id) !== String(heroProduct?.id));
 
   const scrollToCategories = () => {
     document.getElementById('store-categories')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const renderGrid = (items) => (
+    <ProductGrid
+      products={items}
+      categories={categories}
+      wishlist={wishlist}
+      onToggleWishlist={onToggleWishlist}
+      onAddToCart={onAddToCart}
+      onQuickView={onQuickView}
+    />
+  );
+
   return (
     <div className="storefront-home">
       <section className="storefront-hero" aria-labelledby="storefront-hero-title">
         <div className="storefront-hero-copy">
-          <div className="storefront-eyebrow"><span /> PËR NJË SHTËPI QË JU NGJAN</div>
-          <h1 id="storefront-hero-title">Gjërat e vogla.<br /><em>Ndryshimi i madh.</em></h1>
-          <p>Ide të bukura dhe praktike për çdo kënd të shtëpisë. Zbuloni të preferuarat tuaja, me dërgesë në gjithë Kosovën.</p>
+          <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · LIVING, MADE EASY</div>
+          <h1 id="storefront-hero-title">Më shumë lehtësi<br /><span>çdo ditë.</span></h1>
+          <p>Gjëra të zgjuara për shtëpinë, të zgjedhura për ta bërë përditshmërinë pak më të lehtë.</p>
           <div className="storefront-hero-actions">
-            <button type="button" className="storefront-button storefront-button-dark" onClick={onShowAll}>
-              Zbulo koleksionin <ArrowRight size={17} />
+            <button type="button" className="storefront-button storefront-button-primary" onClick={onShowAll}>
+              Shfleto produktet <ArrowRight size={17} />
             </button>
-            <button type="button" className="storefront-text-button" onClick={scrollToCategories}>
-              Shfleto kategoritë <ArrowDown size={16} />
+            <button type="button" className="storefront-button storefront-button-quiet" onClick={scrollToCategories}>
+              Zbulo kategoritë
             </button>
           </div>
-          <div className="storefront-hero-proof">
-            <span className="storefront-proof-icon"><BadgeCheck size={18} /></span>
-            <span>Përzgjedhur me kujdes <strong>për jetën e përditshme</strong></span>
+          <div className="storefront-hero-assurance">
+            <span><Truck size={16} /> Dërgesë në Kosovë</span>
+            <i aria-hidden="true" />
+            <span><BadgeCheck size={16} /> Pagesë gjatë pranimit</span>
           </div>
         </div>
-        <div className="storefront-hero-visual">
-          <div className="storefront-hero-image">
-            <img src={heroImage} alt="Përzgjedhje produktesh për shtëpinë nga MixZone" />
-          </div>
-          {featuredProduct && (
+
+        <div className="storefront-hero-stage">
+          <div className="storefront-hero-orbit storefront-hero-orbit-one" />
+          <div className="storefront-hero-orbit storefront-hero-orbit-two" />
+          {heroProduct ? (
             <button
               type="button"
-              className="storefront-hero-product"
-              onClick={() => onQuickView(featuredProduct)}
-              aria-label={`Shiko ${featuredProduct.name}`}
+              className="storefront-hero-main-product"
+              onClick={() => onQuickView(heroProduct)}
+              aria-label={`Shiko ${heroProduct.name}`}
             >
-              <span className="storefront-hero-product-label"><Sparkles size={14} /> MË E PËLQYERA</span>
-              <strong>{featuredProduct.name}</strong>
-              <span className="storefront-hero-product-link">Shiko produktin <ArrowUpRight size={15} /></span>
+              <img src={heroProduct.image} alt="" />
+              <span className="storefront-hero-product-tag">
+                <Sparkles size={14} /> ZGJEDHJA E KLIENTËVE
+              </span>
+            </button>
+          ) : (
+            <img className="storefront-hero-empty-image" src="/mixzone-hero-products-transparent.png" alt="Produkte shtëpiake MixZone" />
+          )}
+          {heroProduct && (
+            <div className="storefront-hero-product-card">
+              <span className="storefront-hero-card-label">MË E PËLQYERA</span>
+              <strong>{heroProduct.name}</strong>
+              <div>
+                <span>€{Number(heroProduct.price).toFixed(2)}</span>
+                {Number(heroProduct.oldPrice) > Number(heroProduct.price) && <del>€{Number(heroProduct.oldPrice).toFixed(2)}</del>}
+              </div>
+              <button type="button" onClick={() => onQuickView(heroProduct)}>Shiko produktin <ArrowUpRight size={14} /></button>
+            </div>
+          )}
+          {secondaryHeroProduct && (
+            <button
+              type="button"
+              className="storefront-hero-secondary-product"
+              onClick={() => onQuickView(secondaryHeroProduct)}
+              aria-label={`Shiko ${secondaryHeroProduct.name}`}
+            >
+              <img src={secondaryHeroProduct.image} alt="" />
+              <span><small>EDHE KJO MUND TË PËLQEJË</small><strong>{secondaryHeroProduct.name}</strong></span>
+              <ArrowUpRight size={17} />
             </button>
           )}
-          <div className="storefront-hero-stamp" aria-hidden="true">
-            <span>SHTËPI</span><strong>e<br />bukur</strong><span>ÇDO DITË</span>
+          <div className="storefront-hero-inventory">
+            <span>{products.length}</span>
+            <small>produkte<br />në dyqan</small>
           </div>
         </div>
       </section>
 
       <section className="storefront-benefits" aria-label="Përfitimet e blerjes">
-        <div><Truck size={20} /><span><strong>Dërgesë në gjithë Kosovën</strong><small>Shpejt dhe me kujdes</small></span></div>
-        <div><BadgeCheck size={20} /><span><strong>Blerje pa shqetësime</strong><small>Pagesë gjatë pranimit</small></span></div>
-        <div><Box size={20} /><span><strong>Përzgjedhje praktike</strong><small>Për çdo dhomë të shtëpisë</small></span></div>
+        <div><Truck size={21} /><span><strong>Dërgesë në Kosovë</strong><small>Porosit nga kudo</small></span></div>
+        <div><BadgeCheck size={21} /><span><strong>Pagesë e sigurt</strong><small>Paguaj kur të mbërrijë porosia</small></span></div>
+        <div><PackageCheck size={21} /><span><strong>Ndiq porosinë</strong><small>Shiko përditësimet e dorëzimit</small></span></div>
       </section>
 
       <section className="storefront-section storefront-categories" id="store-categories">
         <div className="storefront-section-heading">
-          <div><span className="storefront-kicker">GJENI INSPIRIMIN TUAJ</span><h2>Çfarë po kërkoni sot?</h2></div>
-          <button type="button" className="storefront-link-button" onClick={onShowAll}>Shiko të gjitha <ArrowRight size={16} /></button>
+          <div>
+            <span className="storefront-kicker">GJENI VENDIN TUAJ TË FILLIMIT</span>
+            <h2>Bli sipas kategorisë</h2>
+          </div>
+          <button type="button" className="storefront-link-button" onClick={onShowAll}>Të gjitha produktet <ArrowRight size={16} /></button>
         </div>
         <div className="storefront-category-grid">
-          {categoriesToShow.map((category, index) => {
+          {visibleCategories.map((category, index) => {
             const count = products.filter((product) => String(product.category) === String(category.id)).length;
             return (
               <button
                 type="button"
-                className={`storefront-category-card storefront-category-${index % 5}`}
+                className="storefront-category-card"
                 key={category.id}
                 onClick={() => onSelectCategory(category.id)}
               >
-                <img
-                  src={category.image || CATEGORY_IMAGES[category.id] || CATEGORY_IMAGES.home}
-                  alt=""
-                  loading="lazy"
-                />
-                <span className="storefront-category-shade" />
-                <span className="storefront-category-copy">
-                  <small>{count} {count === 1 ? 'produkt' : 'produkte'}</small>
-                  <strong>{category.name}</strong>
-                  <span className="storefront-category-arrow"><ArrowUpRight size={17} /></span>
+                <span className={`storefront-category-image tone-${index % 4}`}>
+                  <img
+                    src={category.image || CATEGORY_IMAGES[category.id] || CATEGORY_IMAGES.home}
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span className="storefront-category-count">{count}</span>
                 </span>
+                <span className="storefront-category-info">
+                  <strong>{category.name}</strong>
+                  <small>{count} {count === 1 ? 'produkt' : 'produkte'}</small>
+                </span>
+                <ArrowUpRight size={17} className="storefront-category-arrow" />
               </button>
             );
           })}
         </div>
       </section>
 
-      {bestsellers.length > 0 && (
-        <section className="storefront-section storefront-picks" id="storefront-picks">
+      {featuredProducts.length > 0 && (
+        <section className="storefront-section storefront-featured">
           <div className="storefront-section-heading">
-            <div><span className="storefront-kicker">TË PËLQYERA NGA KLIENTËT</span><h2>Zgjedhje që ia vlejnë</h2><p>Artikujt më të vlerësuar nga koleksioni ynë.</p></div>
-            <button type="button" className="storefront-link-button" onClick={onShowAll}>Shfleto produktet <ArrowRight size={16} /></button>
+            <div>
+              <span className="storefront-kicker">VLERËSUAR NGA KLIENTËT</span>
+              <h2>Zgjedhje që vlejnë.</h2>
+              <p>Produkte me vlerësimet më të larta nga katalogu ynë.</p>
+            </div>
+            <button type="button" className="storefront-link-button" onClick={onShowAll}>Shfleto gjithçka <ArrowRight size={16} /></button>
           </div>
-          <ProductGrid products={bestsellers} wishlist={wishlist} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} onQuickView={onQuickView} />
+          {renderGrid(featuredProducts.slice(0, 4))}
         </section>
       )}
 
-      {offers.length > 0 && (
-        <section className="storefront-offer-section">
-          <div className="storefront-offer-copy">
-            <span className="storefront-kicker">MOMENTI I DUHUR PËR TË BLERË</span>
-            <h2>Pak më shumë<br /><em>për pak më pak.</em></h2>
-            <p>Shikoni produktet me çmime të veçanta dhe gjeni një arsye të re për ta dashur shtëpinë tuaj.</p>
-            <button type="button" className="storefront-button storefront-button-light" onClick={onShowOffers}>
-              Shiko ofertat <ArrowRight size={17} />
+      {deals.length > 0 && (
+        <section className="storefront-deals">
+          <div className="storefront-deals-copy">
+            <span className="storefront-kicker">ÇMIME TË PËRDITËSUARA NGA DYQANI</span>
+            <h2>Zgjedhje të mira.<br /><span>Çmime të mira.</span></h2>
+            <p>Shfleto ofertat aktuale dhe shiko çmimin e ri pranë çmimit paraprak.</p>
+            <button type="button" className="storefront-button storefront-button-white" onClick={onShowOffers}>
+              Shiko të gjitha ofertat <ArrowRight size={17} />
             </button>
           </div>
-          <div className="storefront-offer-products">
-            {offers.slice(0, 2).map((product) => (
-              <button type="button" className="storefront-offer-product" key={product.id} onClick={() => onQuickView(product)}>
-                <img src={product.image} alt="" loading="lazy" />
-                <span><strong>{product.name}</strong><small>€{Number(product.price).toFixed(2)} <del>€{Number(product.oldPrice).toFixed(2)}</del></small></span>
+          <div className="storefront-deal-list">
+            {deals.slice(0, 3).map((product) => (
+              <button type="button" className="storefront-deal-item" key={product.id} onClick={() => onQuickView(product)}>
+                <span className="storefront-deal-image"><img src={product.image} alt="" loading="lazy" /></span>
+                <span className="storefront-deal-info">
+                  <strong>{product.name}</strong>
+                  <small>€{Number(product.price).toFixed(2)} <del>€{Number(product.oldPrice).toFixed(2)}</del></small>
+                </span>
                 <ArrowUpRight size={17} />
               </button>
             ))}
@@ -171,20 +229,24 @@ export default function StorefrontHome({
         </section>
       )}
 
-      {latest.length > 0 && (
+      {newestProducts.length > 0 && (
         <section className="storefront-section storefront-new">
           <div className="storefront-section-heading">
-            <div><span className="storefront-kicker">SAPO NË DYQAN</span><h2>Gjetje të reja për shtëpinë</h2><p>Zbuloni shtesat më të fundit në koleksion.</p></div>
-            <button type="button" className="storefront-link-button" onClick={onShowAll}>Shiko koleksionin <ArrowRight size={16} /></button>
+            <div>
+              <span className="storefront-kicker">SHTUAR SË FUNDI</span>
+              <h2>Sapo në dyqan.</h2>
+              <p>Shiko çfarë ka mbërritur së fundmi në dyqan.</p>
+            </div>
+            <button type="button" className="storefront-link-button" onClick={onShowAll}>Koleksioni i plotë <ArrowRight size={16} /></button>
           </div>
-          <ProductGrid products={latest} wishlist={wishlist} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} onQuickView={onQuickView} />
+          {renderGrid(newestProducts.slice(0, 4))}
         </section>
       )}
 
-      <section className="storefront-closing">
-        <span className="storefront-closing-sparkle"><Sparkles size={20} /></span>
-        <p>Një shtëpi më e mirë fillon me një ide të vogël.</p>
-        <button type="button" onClick={onShowAll}>Gjeni tuajën <ArrowRight size={16} /></button>
+      <section className="storefront-bottom-prompt">
+        <div className="storefront-bottom-prompt-mark"><Sparkles size={23} /></div>
+        <div><span className="storefront-kicker">GATI PËR NDRYSHIMIN E RADHËS?</span><h2>Diçka e vogël. Një shtëpi më e mirë.</h2></div>
+        <button type="button" className="storefront-button storefront-button-primary" onClick={onShowAll}>Nis shfletimin <ArrowRight size={17} /></button>
       </section>
     </div>
   );

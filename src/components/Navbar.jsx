@@ -1,206 +1,212 @@
 import React, { useState } from 'react';
-import { ShoppingBag, User, X, Menu, Heart, LogOut, PackageCheck } from 'lucide-react';
+import {
+  Heart,
+  Menu,
+  PackageCheck,
+  Search,
+  ShoppingBag,
+  UserRound,
+  X
+} from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
 export default function Navbar({
   cartCount = 0,
   wishlistCount = 0,
-  ordersCount = 0,
-  pendingOrdersCount = 0,
   currentUser = null,
-  hasClientOrders = false,
   categories = [],
   topbarText = '',
-  onSelectCategory,
   activeCategory = 'all',
   currentPage = 'home',
+  searchQuery = '',
   onNavigatePage,
+  onSelectCategory,
+  onSearchChange,
   onOpenCart,
   onOpenWishlist,
-  onOpenOrders,
   onOpenCustomerOrders,
   onOpenAuth,
-  onLogout,
-  onReplayIntro
+  onLogout
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const isAdmin = currentUser && currentUser.role === 'admin';
+  const storeCategories = categories.filter((category) => category.id !== 'all' && category.id !== 'offers');
 
-  // When clicking Logo: return to Home page and scroll upfront to the very top
-  const handleLogoClick = () => {
+  const goHome = () => {
     setMobileMenuOpen(false);
-    if (onNavigatePage) onNavigatePage('home');
-    if (onSelectCategory) onSelectCategory('all');
+    onNavigatePage?.('home');
+    onSelectCategory?.('all');
+    onSearchChange?.('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Categories click: go to Home and scroll to Categories section
-  const handleScrollToCategories = () => {
+  const goToProducts = () => {
     setMobileMenuOpen(false);
-    if (currentPage !== 'home' && onNavigatePage) {
-      onNavigatePage('home');
-      setTimeout(() => {
-        const el = document.getElementById('store-categories');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 50);
-    } else {
-      const el = document.getElementById('store-categories');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-  };
-
-  // Products click: go to dedicated Products page with all products
-  const handleGoToProducts = () => {
-    setMobileMenuOpen(false);
-    if (onSelectCategory) onSelectCategory('all');
-    if (onNavigatePage) onNavigatePage('products');
+    onSelectCategory?.('all');
+    onNavigatePage?.('products');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Offers click: go to dedicated Products page filtered to discounted offers
-  const handleGoToOffers = () => {
+  const goToOffers = () => {
     setMobileMenuOpen(false);
-    if (onSelectCategory) onSelectCategory('offers');
-    if (onNavigatePage) onNavigatePage('products');
+    onSelectCategory?.('offers');
+    onNavigatePage?.('products');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Scroll to Contact / Footer section
-  const handleScrollToContact = () => {
+  const selectCategory = (categoryId) => {
     setMobileMenuOpen(false);
-    const el = document.getElementById('footer-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    onSelectCategory?.(categoryId);
+    onNavigatePage?.('products');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToContact = () => {
+    setMobileMenuOpen(false);
+    document.getElementById('footer-section')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    onNavigatePage?.('products');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAccount = () => {
+    if (currentUser) setUserMenuOpen((isOpen) => !isOpen);
+    else onOpenAuth?.();
   };
 
   return (
-    <header className="mz-header mz-header-clean">
-      {/* ── Single Clean Header Bar matching photo1: Logo (Left) | Kategoritë, Produktet, Ofertat, Kontakti (Center) | Icons (Right) ── */}
-      <div className="mz-mainbar">
-        <div className="mz-mainbar-inner">
-          {/* Mobile hamburger menu toggle */}
-          <button className="mz-mobile-toggle" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Menu">
-            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+    <header className="store-header">
+      <div className="store-utility-bar">
+        <span>{topbarText || 'Dërgesë në gjithë Kosovën · Pagesë gjatë pranimit'}</span>
+        <button type="button" onClick={onOpenCustomerOrders}>
+          Ndiq porosinë <PackageCheck size={14} />
+        </button>
+      </div>
+
+      <div className="store-header-main">
+        <div className="store-header-primary">
+          <button
+            type="button"
+            className="store-mobile-menu-toggle"
+            onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
+            aria-label={mobileMenuOpen ? 'Mbyll menynë' : 'Hap menynë'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
 
-          {/* Logo on Left - Clicking goes upfront to the top */}
-          <div className="mz-logo-wrap" title="Kthehu në fillim (Upfront)">
-            <BrandLogo
-              size={36}
-              onClick={handleLogoClick}
-            />
+          <div className="store-brand">
+            <BrandLogo size={36} onClick={goHome} />
           </div>
 
-          {/* 4 Main Header Links: Kategoritë, Produktet, Ofertat, Kontakti */}
-          <nav className="mz-unified-nav" aria-label="Navigimi Kryesor">
-            <button
-              className={`mz-nav-link ${currentPage === 'home' ? 'active' : ''}`}
-              onClick={handleScrollToCategories}
-              title="Kategoritë"
-            >
-              Kategoritë
-            </button>
-            <button
-              className={`mz-nav-link ${currentPage === 'products' && activeCategory !== 'offers' ? 'active' : ''}`}
-              onClick={handleGoToProducts}
-              title="Produktet"
-            >
-              Produktet
-            </button>
-            <button
-              className={`mz-nav-link ${currentPage === 'products' && activeCategory === 'offers' ? 'active' : ''}`}
-              onClick={handleGoToOffers}
-              title="Ofertat"
-            >
-              Ofertat
-            </button>
-            <button
-              className="mz-nav-link"
-              onClick={handleScrollToContact}
-              title="Kontakti"
-            >
-              Kontakti
-            </button>
-          </nav>
-
-          {/* User Account, Wishlist & Cart Icons on the far right */}
-          <div className="mz-icons-wrap">
-            {/* User */}
-            <div className="mz-icon-wrap" style={{ position: 'relative' }}>
+          <form className="store-search-form" role="search" onSubmit={handleSearchSubmit}>
+            <Search size={19} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Kërko në dyqan"
+              placeholder="Kërko produkte, kategori..."
+              value={searchQuery}
+              onChange={(event) => onSearchChange?.(event.target.value)}
+            />
+            {searchQuery && (
               <button
-                className="mz-icon-btn"
-                onClick={() => currentUser ? setUserMenuOpen(!userMenuOpen) : onOpenAuth && onOpenAuth()}
-                title={currentUser ? currentUser.name : 'Hyrja e administratorit'}
+                type="button"
+                className="store-search-clear"
+                onClick={() => onSearchChange?.('')}
+                aria-label="Pastro kërkimin"
               >
-                <User size={21} />
+                <X size={16} />
+              </button>
+            )}
+            <button type="submit" className="store-search-submit" aria-label="Kërko">
+              <Search size={18} />
+              <span>Kërko</span>
+            </button>
+          </form>
+
+          <div className="store-header-actions">
+            <div className="store-account-wrap">
+              <button type="button" className="store-header-action" onClick={openAccount} aria-label="Llogaria">
+                <UserRound size={20} />
+                <span>{currentUser ? 'Llogaria' : 'Admin'}</span>
               </button>
               {userMenuOpen && currentUser && (
-                <div className="mz-user-dropdown">
-                  <div className="mz-user-name">{currentUser.name} {currentUser.surname}</div>
-                  <div className="mz-user-email">{currentUser.email}</div>
-                  <hr style={{ margin: '8px 0', border: 'none', borderTop: '1px solid #f1f1f1' }} />
+                <div className="store-account-menu">
+                  <strong>{currentUser.name} {currentUser.surname}</strong>
+                  {currentUser.email && <small>{currentUser.email}</small>}
                   {currentUser.role === 'client' && (
-                    <button className="mz-user-menu-btn" onClick={() => { setUserMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
-                      <PackageCheck size={14} /> Porositë e mia
+                    <button type="button" onClick={() => { setUserMenuOpen(false); onOpenCustomerOrders?.(); }}>
+                      <PackageCheck size={16} /> Porositë e mia
                     </button>
                   )}
-                  <button className="mz-user-menu-btn" onClick={() => { setUserMenuOpen(false); onLogout && onLogout(); }}>
-                    <LogOut size={14} /> Dil
+                  <button type="button" onClick={() => { setUserMenuOpen(false); onLogout?.(); }}>
+                    Dil nga llogaria
                   </button>
                 </div>
               )}
             </div>
-
-            <button className="mz-icon-btn" onClick={onOpenCustomerOrders} title="Gjurmo porosinë">
-              <PackageCheck size={21} />
+            <button type="button" className="store-header-action" onClick={onOpenWishlist} aria-label={`Të preferuarat, ${wishlistCount} artikuj`}>
+              <span className="store-action-icon">
+                <Heart size={20} />
+                {wishlistCount > 0 && <span className="store-action-count">{wishlistCount}</span>}
+              </span>
+              <span>Të ruajturat</span>
             </button>
-
-            {/* Wishlist */}
-            <button className="mz-icon-btn" onClick={onOpenWishlist} title="Lista e dëshirave">
-              <Heart size={21} />
-              {wishlistCount > 0 && <span className="mz-badge">{wishlistCount}</span>}
-            </button>
-
-            {/* Cart */}
-            <button className="mz-icon-btn" onClick={onOpenCart} title="Shporta">
-              <ShoppingBag size={21} />
-              {cartCount > 0 && <span className="mz-badge">{cartCount}</span>}
+            <button type="button" className="store-header-action" onClick={onOpenCart} aria-label={`Shporta, ${cartCount} artikuj`}>
+              <span className="store-action-icon">
+                <ShoppingBag size={20} />
+                {cartCount > 0 && <span className="store-action-count">{cartCount}</span>}
+              </span>
+              <span>Shporta</span>
             </button>
           </div>
         </div>
+
+        <form className="store-mobile-search" role="search" onSubmit={handleSearchSubmit}>
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Kërko në dyqan"
+            placeholder="Kërko produkte..."
+            value={searchQuery}
+            onChange={(event) => onSearchChange?.(event.target.value)}
+          />
+          <button type="submit" aria-label="Kërko"><Search size={18} /></button>
+        </form>
       </div>
 
-      {/* ── Mobile menu drawer ── */}
-      {mobileMenuOpen && (
-        <div className="mz-mobile-menu">
-          <button className="mz-catlink" onClick={handleLogoClick}>Kreu</button>
-          <button className="mz-catlink" onClick={handleScrollToCategories}>Kategoritë</button>
-          <button className="mz-catlink" onClick={handleGoToProducts}>Produktet</button>
-          <button className="mz-catlink" onClick={handleGoToOffers}>Ofertat</button>
-          <button className="mz-catlink" onClick={handleScrollToContact}>Kontakti</button>
-          <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
-            Gjurmo porosinë
+      <nav className="store-category-nav" aria-label="Kategoritë e dyqanit">
+        <button type="button" className={currentPage === 'home' ? 'active' : ''} onClick={goHome}>Kreu</button>
+        <button type="button" className={currentPage === 'products' && activeCategory === 'all' ? 'active' : ''} onClick={goToProducts}>Produktet</button>
+        {storeCategories.map((category) => (
+          <button
+            type="button"
+            key={category.id}
+            className={currentPage === 'products' && activeCategory === category.id ? 'active' : ''}
+            onClick={() => selectCategory(category.id)}
+          >
+            {category.name}
           </button>
-          <hr style={{ margin: '8px 16px', border: 'none', borderTop: '1px solid #f1f1f1' }} />
-          {!currentUser ? (
-            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenAuth && onOpenAuth(); }}>Hyrja e administratorit</button>
-          ) : (
-            <>
-              {currentUser.role === 'client' && (
-                <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
-                  Porositë e mia
-                </button>
-              )}
-              <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onLogout && onLogout(); }}>Dil</button>
-            </>
-          )}
-        </div>
+        ))}
+        <button type="button" className={activeCategory === 'offers' && currentPage === 'products' ? 'active store-nav-offers' : 'store-nav-offers'} onClick={goToOffers}>
+          Ofertat
+        </button>
+        <button type="button" onClick={goToContact}>Kontakti</button>
+      </nav>
+
+      {mobileMenuOpen && (
+        <nav className="store-mobile-menu" aria-label="Menuja kryesore">
+          <button type="button" onClick={goHome}>Kreu</button>
+          <button type="button" onClick={goToProducts}>Të gjitha produktet</button>
+          {storeCategories.map((category) => (
+            <button type="button" key={category.id} onClick={() => selectCategory(category.id)}>{category.name}</button>
+          ))}
+          <button type="button" onClick={goToOffers}>Ofertat</button>
+          <button type="button" onClick={goToContact}>Kontakti</button>
+        </nav>
       )}
     </header>
   );

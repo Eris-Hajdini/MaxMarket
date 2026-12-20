@@ -1,89 +1,53 @@
 import React from 'react';
-import { ShieldCheck, Truck, Headphones, Phone, Mail, MapPin, Clock } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Clock3, Headphones, MapPin, PackageCheck, Phone, Truck } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
-export default function Footer({ siteSettings = {} }) {
-  const phone   = siteSettings.contactPhone   !== undefined ? siteSettings.contactPhone   : '+383 44 123 456';
-  const email   = siteSettings.contactEmail   !== undefined ? siteSettings.contactEmail   : 'info@mixzone-ks.com';
-  const address = siteSettings.contactAddress !== undefined ? siteSettings.contactAddress : 'Prishtinë, Kosovë';
-  const hours   = siteSettings.contactHours   !== undefined ? siteSettings.contactHours   : 'E Hënë – E Shtunë: 08:00 – 20:00';
-  const brandDesc = siteSettings.contactBrandDesc !== undefined ? siteSettings.contactBrandDesc :
-    'Gjithçka thelbësore për një shtëpi më të mirë. Produkte cilësore me dërgesë në të gjithë Kosovën.';
+export default function Footer({
+  siteSettings = {},
+  onShowAll,
+  onShowOffers,
+  onTrackOrders
+}) {
+  const phone = siteSettings.contactPhone || '';
+  const email = siteSettings.contactEmail || '';
+  const address = siteSettings.contactAddress || 'Prishtinë, Kosovë';
+  const hours = siteSettings.contactHours || '';
+  const brandDescription = siteSettings.contactBrandDesc ||
+    'Produkte të dobishme për një shtëpi më të organizuar dhe më të rehatshme.';
 
   return (
-    <footer className="mz-footer" id="footer-section">
-      {/* ── Trust Bar ── */}
-      <div className="mz-footer-trust">
-        <div className="mz-trust-item">
-          <ShieldCheck size={26} strokeWidth={1.8} style={{ color: '#16a34a' }} />
-          <span>Blerje 100% e sigurt</span>
+    <footer className="store-footer" id="footer-section">
+      <div className="store-footer-benefits">
+        <div><Truck size={19} /><span>Dërgesë në Kosovë</span></div>
+        <div><BadgeCheck size={19} /><span>Pagesë gjatë pranimit</span></div>
+        <div><PackageCheck size={19} /><span>Gjurmo porosinë</span></div>
+      </div>
+
+      <div className="store-footer-main">
+        <div className="store-footer-brand">
+          <BrandLogo size={34} />
+          <p>{brandDescription}</p>
         </div>
-        <div className="mz-trust-divider" />
-        <div className="mz-trust-item">
-          <Truck size={26} strokeWidth={1.8} style={{ color: '#ea580c' }} />
-          <span>Dërgesë e shpejtë 24-48h</span>
+
+        <div className="store-footer-column">
+          <h2>Dyqani</h2>
+          <button type="button" onClick={onShowAll}>Të gjitha produktet <ArrowUpRight size={14} /></button>
+          <button type="button" onClick={onShowOffers}>Ofertat <ArrowUpRight size={14} /></button>
+          <button type="button" onClick={onTrackOrders}>Ndiq porosinë <ArrowUpRight size={14} /></button>
         </div>
-        <div className="mz-trust-divider" />
-        <div className="mz-trust-item">
-          <Headphones size={26} strokeWidth={1.8} style={{ color: '#2563eb' }} />
-          <span>Kujdesi ndaj klientit 24/7</span>
+
+        <div className="store-footer-column store-footer-contact">
+          <h2>Na kontaktoni</h2>
+          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}><Phone size={15} />{phone}</a>}
+          {email && <a href={`mailto:${email}`}><Headphones size={15} />{email}</a>}
+          {address && <span><MapPin size={15} />{address}</span>}
+          {hours && <span><Clock3 size={15} />{hours}</span>}
         </div>
       </div>
 
-      {/* ── Main Footer Columns (3 cols: brand, info, contact) ── */}
-      <div className="mz-footer-main" style={{ gridTemplateColumns: '1.6fr 1fr 1.3fr' }}>
-        {/* Brand */}
-        <div className="mz-footer-brand">
-          <BrandLogo size={32} />
-          {brandDesc && <p className="mz-footer-brand-desc">{brandDesc}</p>}
-        </div>
-
-        {/* Help column */}
-        <div className="mz-footer-col">
-          <h4 className="mz-footer-heading">Ndihmë &amp; Informacion</h4>
-          <ul className="mz-footer-links">
-            <li><button onClick={() => alert('Dërgesa në të gjithë Kosovën brenda 24-48 orëve.')}>Dërgesa në Kosovë</button></li>
-            <li><button onClick={() => alert('Kthimi i produkteve pranohet me thjeshtësi.')}>Politika e kthimit</button></li>
-            <li><button onClick={() => alert('Pagesa bëhet me para në dorë gjatë marrjes së porosisë (Cash on Delivery).')}>Mënyra e pagesës</button></li>
-          </ul>
-        </div>
-
-        {/* Contact column */}
-        <div className="mz-footer-col" id="contact-info">
-          <h4 className="mz-footer-heading">Kontakt</h4>
-          <ul className="mz-footer-links" style={{ gap: '10px' }}>
-            {phone && (
-              <li style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontSize: '0.9rem' }}>
-                <Phone size={15} style={{ color: '#ea580c', flexShrink: 0 }} />
-                <span>{phone}</span>
-              </li>
-            )}
-            {email && (
-              <li style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontSize: '0.9rem' }}>
-                <Mail size={15} style={{ color: '#ea580c', flexShrink: 0 }} />
-                <span>{email}</span>
-              </li>
-            )}
-            {address && (
-              <li style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontSize: '0.9rem' }}>
-                <MapPin size={15} style={{ color: '#ea580c', flexShrink: 0 }} />
-                <span>{address}</span>
-              </li>
-            )}
-            {hours && (
-              <li style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontSize: '0.9rem' }}>
-                <Clock size={15} style={{ color: '#ea580c', flexShrink: 0 }} />
-                <span>{hours}</span>
-              </li>
-            )}
-          </ul>
-        </div>
-      </div>
-
-      {/* ── Footer Bottom ── */}
-      <div className="mz-footer-bottom">
-        <span>© {new Date().getFullYear()} MixZone. Të gjitha të drejtat e rezervuara.</span>
-        <span>Dizajnuar me kujdes për çdo shtëpi.</span>
+      <div className="store-footer-bottom">
+        <span>© MixZone. Të gjitha të drejtat e rezervuara.</span>
+        <span>Projektuar për shtëpinë dhe përditshmërinë tuaj.</span>
       </div>
     </footer>
   );
