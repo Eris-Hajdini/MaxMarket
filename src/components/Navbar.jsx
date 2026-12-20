@@ -14,7 +14,6 @@ export default function Navbar({
   cartCount = 0,
   wishlistCount = 0,
   currentUser = null,
-  categories = [],
   topbarText = '',
   activeCategory = 'all',
   currentPage = 'home',
@@ -30,7 +29,6 @@ export default function Navbar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const storeCategories = categories.filter((category) => category.id !== 'all' && category.id !== 'offers');
   const hasAccount = currentUser?.role === 'admin' ||
     (currentUser?.role === 'client' && Boolean(currentUser.id));
   const announcement = String(topbarText || 'Dërgesë në gjithë Kosovën · Pagesë gjatë pranimit')
@@ -61,11 +59,15 @@ export default function Navbar({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const selectCategory = (categoryId) => {
+  const goToCategories = () => {
     setMobileMenuOpen(false);
-    onSelectCategory?.(categoryId);
-    onNavigatePage?.('products');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (currentPage !== 'home') {
+      onSelectCategory?.('all');
+      onNavigatePage?.('home');
+      window.setTimeout(() => document.getElementById('store-categories')?.scrollIntoView({ behavior: 'smooth' }), 0);
+      return;
+    }
+    document.getElementById('store-categories')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const goToContact = () => {
@@ -188,16 +190,7 @@ export default function Navbar({
       <nav className="store-category-nav" aria-label="Kategoritë e dyqanit">
         <button type="button" className={currentPage === 'home' ? 'active' : ''} onClick={goHome}>Kreu</button>
         <button type="button" className={currentPage === 'products' && activeCategory === 'all' ? 'active' : ''} onClick={goToProducts}>Produktet</button>
-        {storeCategories.map((category) => (
-          <button
-            type="button"
-            key={category.id}
-            className={currentPage === 'products' && activeCategory === category.id ? 'active' : ''}
-            onClick={() => selectCategory(category.id)}
-          >
-            {category.name}
-          </button>
-        ))}
+        <button type="button" className={currentPage === 'home' ? '' : 'active'} onClick={goToCategories}>Kategoritë</button>
         <button type="button" className={activeCategory === 'offers' && currentPage === 'products' ? 'active store-nav-offers' : 'store-nav-offers'} onClick={goToOffers}>
           Ofertat
         </button>
@@ -208,9 +201,7 @@ export default function Navbar({
         <nav className="store-mobile-menu" aria-label="Menuja kryesore">
           <button type="button" onClick={goHome}>Kreu</button>
           <button type="button" onClick={goToProducts}>Të gjitha produktet</button>
-          {storeCategories.map((category) => (
-            <button type="button" key={category.id} onClick={() => selectCategory(category.id)}>{category.name}</button>
-          ))}
+          <button type="button" onClick={goToCategories}>Kategoritë</button>
           <button type="button" onClick={goToOffers}>Ofertat</button>
           <button type="button" onClick={goToContact}>Kontakti</button>
         </nav>

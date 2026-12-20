@@ -11,56 +11,25 @@ const CATEGORY_IMAGES = {
   home: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'
 };
 
-const HERO_SCENES = [
-  {
-    title: 'Lodra, shkollë & zyrë',
-    eyebrow: 'IDE PËR MËSIM, PUNË DHE KOHË TË LIRË',
-    items: [
-      {
-        title: 'Çanta & shkollë',
-        note: 'Gati për çdo ditë',
-        alt: 'Çantë shpine për shkollë',
-        image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=80'
-      },
-      {
-        title: 'Lodra',
-        note: 'Ngjyra dhe lojë',
-        alt: 'Lodra shumëngjyrëshe për fëmijë',
-        image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=700&q=80'
-      },
-      {
-        title: 'Pajisje zyre',
-        note: 'Hapësirë produktive',
-        alt: 'Laptop dhe pajisje për hapësirën e punës',
-        image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80'
-      }
-    ]
-  },
-  {
-    title: 'Kopsht & gjelbërim',
-    eyebrow: 'FRESKI DHE IDE PËR HAPËSIRËN E JASHTME',
-    items: [
-      {
-        title: 'Vegla kopshti',
-        note: 'Për kujdesin e bimëve',
-        alt: 'Kujdes dhe punë në kopsht',
-        image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80'
-      },
-      {
-        title: 'Vazo & lule',
-        note: 'Gjelbërim në shtëpi',
-        alt: 'Vazo me bimë dekorative',
-        image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=700&q=80'
-      },
-      {
-        title: 'Kopsht i bukur',
-        note: 'Detaje për ambientin',
-        alt: 'Bimë dhe gjelbërim për ambientin e jashtëm',
-        image: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=700&q=80'
-      }
-    ]
+function getHeroScenes(products) {
+  const carouselProducts = [...products]
+    .filter((product) => product.name && product.image)
+    .sort((a, b) => Number(Number(b.stock) > 0) - Number(Number(a.stock) > 0) ||
+      Number(b.rating || 0) - Number(a.rating || 0) ||
+      Number(b.reviews || 0) - Number(a.reviews || 0));
+
+  const sceneItems = [];
+  for (let index = 0; index < carouselProducts.length; index += 3) {
+    sceneItems.push(carouselProducts.slice(index, index + 3));
   }
-];
+
+  if (sceneItems.length === 0) sceneItems.push([]);
+  return sceneItems.map((items) => ({
+    title: 'Zgjedhje nga dyqani',
+    eyebrow: 'PRODUKTE NGA KATALOGU MIXZONE',
+    items
+  }));
+}
 
 function getNewestProducts(products) {
   return [...products].sort((a, b) => {
@@ -102,6 +71,8 @@ export default function StorefrontHome({
   onAddToCart,
   onQuickView
 }) {
+  const heroScenes = getHeroScenes(products);
+  const sceneCount = heroScenes.length;
   const visibleCategories = categories.filter((category) => category.id !== 'all' && category.id !== 'offers');
   const featuredProducts = [...products]
     .filter((product) => Number(product.stock) > 0)
@@ -120,7 +91,7 @@ export default function StorefrontHome({
   const changeScene = useCallback((direction) => {
     if (isSceneTransitioningRef.current) return;
     const currentIndex = activeSceneRef.current;
-    const nextIndex = (currentIndex + direction + HERO_SCENES.length) % HERO_SCENES.length;
+    const nextIndex = (currentIndex + direction + sceneCount) % sceneCount;
     if (nextIndex === currentIndex) return;
 
     isSceneTransitioningRef.current = true;
@@ -133,7 +104,7 @@ export default function StorefrontHome({
       isSceneTransitioningRef.current = false;
       setIsSceneTransitioning(false);
     }, 1000);
-  }, []);
+  }, [sceneCount]);
 
   useEffect(() => {
     const interval = window.setInterval(() => changeScene(1), 10_000);
@@ -159,11 +130,11 @@ export default function StorefrontHome({
   );
 
   const renderHeroScene = (sceneIndex, animationClass) => {
-    const scene = HERO_SCENES[sceneIndex];
+    const scene = heroScenes[sceneIndex];
     return (
       <div
         className={`storefront-hero-scene ${animationClass}`}
-        key={scene.title}
+        key={sceneIndex}
         aria-hidden={animationClass === 'is-exiting'}
         inert={animationClass === 'is-exiting'}
       >
@@ -173,7 +144,7 @@ export default function StorefrontHome({
             <h2>{scene.title}</h2>
           </div>
           <div className="storefront-hero-carousel-controls">
-            <span>{String(sceneIndex + 1).padStart(2, '0')} / {String(HERO_SCENES.length).padStart(2, '0')}</span>
+            <span>{String(sceneIndex + 1).padStart(2, '0')} / {String(sceneCount).padStart(2, '0')}</span>
             <button type="button" onClick={() => changeScene(-1)} disabled={isSceneTransitioning} aria-label="Koleksioni paraprak">
               <ChevronLeft size={17} />
             </button>
@@ -184,20 +155,32 @@ export default function StorefrontHome({
         </div>
         <div className="storefront-hero-scene-products">
           {scene.items.map((item) => (
-              <div className="storefront-hero-scene-product" key={item.title}>
+              <button
+                type="button"
+                className="storefront-hero-scene-product"
+                key={item.id}
+                onClick={() => onQuickView(item)}
+                aria-label={`Shiko produktin: ${item.name}`}
+              >
                 <span className="storefront-hero-scene-image">
-                  <img src={item.image} alt={item.alt} />
-                  <span className="storefront-hero-scene-category">{item.note}</span>
+                  <img
+                    src={item.image}
+                    alt=""
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = '/mixzone-icon.png';
+                    }}
+                  />
                 </span>
                 <span className="storefront-hero-scene-product-info">
-                  <strong>{item.title}</strong>
-                  <small>Ide për çdo ditë</small>
+                  <strong>{item.name}</strong>
                 </span>
-              </div>
+              </button>
             ))}
+          {scene.items.length === 0 && <p className="storefront-hero-scene-empty">Produktet do të shfaqen së shpejti.</p>}
         </div>
         <div className="storefront-hero-scene-dots" aria-label="Zgjidh koleksionin">
-          {HERO_SCENES.map((scene, index) => (
+          {heroScenes.map((scene, index) => (
             <button
               type="button"
               key={scene.title}
@@ -236,8 +219,8 @@ export default function StorefrontHome({
         </div>
 
         <div className="storefront-hero-stage" role="group" aria-roledescription="carousel" aria-label="Koleksione produktesh">
-          {outgoingSceneIndex !== null && renderHeroScene(outgoingSceneIndex, 'is-exiting')}
-          {renderHeroScene(activeSceneIndex, 'is-current')}
+          {outgoingSceneIndex !== null && outgoingSceneIndex < sceneCount && renderHeroScene(outgoingSceneIndex, 'is-exiting')}
+          {renderHeroScene(activeSceneIndex % sceneCount, 'is-current')}
         </div>
       </section>
 

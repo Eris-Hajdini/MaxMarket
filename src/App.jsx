@@ -730,7 +730,6 @@ function App() {
             cartCount={visibleCart.reduce((s, i) => s + i.quantity, 0)}
             wishlistCount={wishlist.length}
             currentUser={currentUser}
-            categories={categoriesList}
             topbarText={siteSettings.topbarText}
             activeCategory={activeCategory}
             currentPage={storePage}
