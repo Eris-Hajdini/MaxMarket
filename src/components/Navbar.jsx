@@ -150,7 +150,7 @@ export default function Navbar({
               <button
                 className="mz-icon-btn"
                 onClick={() => currentUser ? setUserMenuOpen(!userMenuOpen) : onOpenAuth && onOpenAuth()}
-                title={currentUser ? currentUser.name : 'Hyr / Regjistrohu'}
+                title={currentUser ? currentUser.name : 'Hyrja e administratorit'}
               >
                 <User size={21} />
               </button>
@@ -159,12 +159,21 @@ export default function Navbar({
                   <div className="mz-user-name">{currentUser.name} {currentUser.surname}</div>
                   <div className="mz-user-email">{currentUser.email}</div>
                   <hr style={{ margin: '8px 0', border: 'none', borderTop: '1px solid #f1f1f1' }} />
+                  {currentUser.role === 'client' && (
+                    <button className="mz-user-menu-btn" onClick={() => { setUserMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
+                      <PackageCheck size={14} /> Porositë e mia
+                    </button>
+                  )}
                   <button className="mz-user-menu-btn" onClick={() => { setUserMenuOpen(false); onLogout && onLogout(); }}>
                     <LogOut size={14} /> Dil
                   </button>
                 </div>
               )}
             </div>
+
+            <button className="mz-icon-btn" onClick={onOpenCustomerOrders} title="Gjurmo porosinë">
+              <PackageCheck size={21} />
+            </button>
 
             {/* Wishlist */}
             <button className="mz-icon-btn" onClick={onOpenWishlist} title="Lista e dëshirave">
@@ -189,11 +198,21 @@ export default function Navbar({
           <button className="mz-catlink" onClick={handleGoToProducts}>Produktet</button>
           <button className="mz-catlink" onClick={handleGoToOffers}>Ofertat</button>
           <button className="mz-catlink" onClick={handleScrollToContact}>Kontakti</button>
+          <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
+            Gjurmo porosinë
+          </button>
           <hr style={{ margin: '8px 16px', border: 'none', borderTop: '1px solid #f1f1f1' }} />
           {!currentUser ? (
-            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenAuth && onOpenAuth(); }}>Hyr / Regjistrohu</button>
+            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenAuth && onOpenAuth(); }}>Hyrja e administratorit</button>
           ) : (
-            <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onLogout && onLogout(); }}>Dil</button>
+            <>
+              {currentUser.role === 'client' && (
+                <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onOpenCustomerOrders && onOpenCustomerOrders(); }}>
+                  Porositë e mia
+                </button>
+              )}
+              <button className="mz-catlink" onClick={() => { setMobileMenuOpen(false); onLogout && onLogout(); }}>Dil</button>
+            </>
           )}
         </div>
       )}

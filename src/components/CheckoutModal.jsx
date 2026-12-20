@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle, Truck, Package, ArrowRight } from 'lucide-react';
+import { X, CheckCircle, Package, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function CheckoutModal({ isOpen = true, onClose, cart, currentUser, onOrderPlaced, onViewMyOrders }) {
@@ -9,9 +9,11 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('Prishtinë');
-  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [otherCity, setOtherCity] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [createdOrder, setCreatedOrder] = useState(null);
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Auto-fill customer info if logged in
   useEffect(() => {
@@ -27,39 +29,40 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
   const shipping = subtotal >= 30 ? 0 : 2.5;
   const total = subtotal + shipping;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !surname.trim() || !email.trim() || !phone.trim() || !address.trim()) {
-      alert("Ju lutem plotësoni të gjitha fushat e kërkuara!");
+    if (!name.trim() || !surname.trim() || !email.trim() || !phone.trim() || !address.trim() || (city === 'Tjetër' && !otherCity.trim())) {
+      setSubmitError('Ju lutem plotësoni saktë të gjitha fushat e kërkuara.');
       return;
     }
 
-    const newOrderId = 'MAX-' + Math.floor(100000 + Math.random() * 900000);
     const orderData = {
-      orderId: newOrderId,
       name: name.trim(),
       surname: surname.trim(),
       email: email.trim(),
       phone: phone.trim(),
       address: address.trim(),
-      city,
+      city: city === 'Tjetër' ? otherCity.trim() : city,
       items: [...cart],
-      total,
-      paymentMethod
+      paymentMethod: 'cod'
     };
 
-    // Save order immediately into state & localStorage
-    onOrderPlaced(orderData);
-    setCreatedOrder(orderData);
-    setIsSuccess(true);
-
+    setSubmitError('');
+    setIsSubmitting(true);
     try {
+      const savedOrder = await onOrderPlaced(orderData);
+      setCreatedOrder(savedOrder);
+      setIsSuccess(true);
       confetti({
         particleCount: 80,
         spread: 90,
         origin: { y: 0.5 }
       });
-    } catch (err) {}
+    } catch (error) {
+      setSubmitError(error.message || 'Porosia nuk mund të ruhej. Kontrolloni stokun dhe provoni përsëri.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReturnToWebsite = () => {
@@ -100,8 +103,9 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
             </div>
             <h2>Porosia u Konfirmua me Sukses!</h2>
             <p className="order-code-badge">Numri i Porosisë: <strong>{createdOrder?.orderId}</strong></p>
+            <p className="success-sub">Totali për pagesë në dorë: <strong>€{Number(createdOrder?.total || 0).toFixed(2)}</strong></p>
             <p className="success-sub" style={{ maxWidth: '460px', margin: '10px auto 24px' }}>
-              Faleminderit <strong>{name} {surname}</strong>! Porosia juaj u regjistrua me sukses dhe është ruajtur në llogarinë tuaj.
+              Faleminderit <strong>{name} {surname}</strong>! Porosia juaj u ruajt. Mbajeni numrin e porosisë dhe telefonin për ta gjurmuar.
             </p>
 
             <div className="success-actions-row" style={{ justifyContent: 'center' }}>
@@ -124,6 +128,7 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
             <div className="checkout-grid-layout">
               {/* Form Side */}
               <form onSubmit={handleSubmit} className="checkout-form">
+                {submitError && <div className="clean-auth-alert error" role="alert">{submitError}</div>}
                 <div className="form-grid-2">
                   <div className="form-group">
                     <label>Emri *</label>
@@ -175,7 +180,7 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                 <div className="form-grid-2">
                   <div className="form-group">
                     <label>Qyteti *</label>
-                    <select value={city} onChange={(e) => setCity(e.target.value)}>
+                    <select value={city} onChange={(e) => setCity(e.target.value)} required>
                       <option value="Prishtinë">Prishtinë</option>
                       <option value="Prizren">Prizren</option>
                       <option value="Pejë">Pejë</option>
@@ -188,6 +193,20 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                   </div>
                 </div>
 
+                {city === 'Tjetër' && (
+                  <div className="form-group">
+                    <label htmlFor="checkout-other-city">Emri i qytetit *</label>
+                    <input
+                      id="checkout-other-city"
+                      type="text"
+                      value={otherCity}
+                      onChange={(event) => setOtherCity(event.target.value)}
+                      maxLength={80}
+                      required
+                    />
+                  </div>
+                )}
+
                 <div className="form-group">
                   <label>Adresa e Plotë (Rruga, Numri, Kati) *</label>
                   <input
@@ -199,21 +218,23 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                   />
                 </div>
 
+                <p className="checkout-payment-note">Pagesa bëhet me para në dorë kur porosia dorëzohet.</p>
                 <button
                   type="submit"
                   className="confirm-order-submit-btn"
+                  disabled={isSubmitting || cart.length === 0}
                   style={{
-                    background: '#111827',
+                    background: '#bd4d2e',
                     color: '#ffffff',
                     borderRadius: '10px',
                     padding: '14px 20px',
                     fontSize: '0.96rem',
                     fontWeight: 700,
-                    boxShadow: '0 4px 12px rgba(17, 24, 39, 0.15)',
+                    boxShadow: '0 4px 12px rgba(189, 77, 46, 0.2)',
                     marginTop: '4px',
                   }}
                 >
-                  <span>Konfirmo Porosinë (€{total.toFixed(2)})</span>
+                  <span>{isSubmitting ? 'Duke ruajtur porosinë…' : `Konfirmo Porosinë (€${total.toFixed(2)})`}</span>
                   <ArrowRight size={18} />
                 </button>
               </form>

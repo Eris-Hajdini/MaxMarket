@@ -1,24 +1,43 @@
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
-}
+import { isSameOrigin } from "../_shared/auth.js";
+import { jsonResponse, requireAdmin } from "../_shared/http.js";
 
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
+const text = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
+
+function normalizeProduct(input, allowExistingImage = false) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const id = typeof input.id === "string" || typeof input.id === "number"
+    ? String(input.id).trim().slice(0, 100)
+    : "";
+  const price = Number(input.price);
+  const oldPrice = input.oldPrice == null || input.oldPrice === "" ? null : Number(input.oldPrice);
+  const stock = Number(input.stock);
+  const image = typeof input.image === "string" ? input.image.trim() : "";
+  if (
+    !id ||
+    !text(input.name, 160) ||
+    !text(input.category, 100) ||
+    !Number.isFinite(price) || price <= 0 ||
+    (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice <= price)) ||
+    !Number.isInteger(stock) || stock < 0 ||
+    (image.length > 90_000 && !allowExistingImage) ||
+    (image && !/^https?:\/\//i.test(image) && !/^data:image\/(?:jpeg|png|webp);base64,/i.test(image) && !allowExistingImage)
+  ) return null;
+
+  return {
+    id,
+    sku: text(input.sku, 80),
+    name: text(input.name, 160),
+    price,
+    oldPrice,
+    discountBadge: text(input.discountBadge, 40) || null,
+    category: text(input.category, 100),
+    stock,
+    image,
+    description: text(input.description, 2_000),
+    badge: text(input.badge, 80) || null,
+    rating: Number.isFinite(Number(input.rating)) ? Number(input.rating) : 5,
+    reviews: Number.isInteger(Number(input.reviews)) ? Number(input.reviews) : 0,
+  };
 }
 
 export async function onRequestGet(context) {
@@ -45,88 +64,79 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: 'Kërkesa nuk lejohet.' }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
   if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
+  if (Number(context.request.headers.get("content-length") || 0) > 128_000) {
+    return jsonResponse({ success: false, error: 'Kërkesa është tepër e madhe.' }, 413);
+  }
 
   try {
     const p = await context.request.json();
-    const id = String(p.id || Date.now());
-    const sku = p.sku || `MZ-${Math.floor(1000 + Math.random() * 9000)}`;
-    const name = p.name || 'Produkt i Ri';
-    const price = Number(p.price || 0);
-    const oldPrice = p.oldPrice != null ? Number(p.oldPrice) : null;
-    const discountBadge = p.discountBadge || null;
-    const category = p.category || 'Të Tjera';
-    const stock = Number(p.stock != null ? p.stock : 50);
-    const image = p.image || '';
-    const description = p.description || '';
-    const badge = p.badge || null;
-    const rating = Number(p.rating || 5.0);
-    const reviews = Number(p.reviews || 1);
+    if (!p || typeof p !== "object" || Array.isArray(p)) {
+      return jsonResponse({ success: false, error: 'Të dhënat e produktit nuk janë të vlefshme.' }, 400);
+    }
+    const product = normalizeProduct({
+      ...p,
+      id: p.id || crypto.randomUUID(),
+      sku: p.sku || `MZ-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    });
+    if (!product) return jsonResponse({ success: false, error: 'Të dhënat e produktit nuk janë të vlefshme.' }, 400);
 
     await db.prepare(`
       INSERT INTO products (id, sku, name, price, oldPrice, discountBadge, category, stock, image, description, badge, rating, reviews)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        sku = excluded.sku,
-        name = excluded.name,
-        price = excluded.price,
-        oldPrice = excluded.oldPrice,
-        discountBadge = excluded.discountBadge,
-        category = excluded.category,
-        stock = excluded.stock,
-        image = excluded.image,
-        description = excluded.description,
-        badge = excluded.badge,
-        rating = excluded.rating,
-        reviews = excluded.reviews
-    `).bind(id, sku, name, price, oldPrice, discountBadge, category, stock, image, description, badge, rating, reviews).run();
+    `).bind(product.id, product.sku, product.name, product.price, product.oldPrice, product.discountBadge, product.category, product.stock, product.image, product.description, product.badge, product.rating, product.reviews).run();
 
-    return jsonResponse({
-      success: true,
-      product: { id, sku, name, price, oldPrice, discountBadge, category, stock, image, description, badge, rating, reviews }
-    });
+    return jsonResponse({ success: true, product }, 201);
   } catch (err) {
     return jsonResponse({ success: false, error: err.message }, 500);
   }
 }
 
 export async function onRequestPut(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: 'Kërkesa nuk lejohet.' }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
   if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
+  if (Number(context.request.headers.get("content-length") || 0) > 128_000) {
+    return jsonResponse({ success: false, error: 'Kërkesa është tepër e madhe.' }, 413);
+  }
 
   try {
     const p = await context.request.json();
+    if (!p || typeof p !== "object" || Array.isArray(p)) {
+      return jsonResponse({ success: false, error: 'Të dhënat e produktit nuk janë të vlefshme.' }, 400);
+    }
     if (!p.id) return jsonResponse({ error: 'Missing product id' }, 400);
+    const existing = await db.prepare('SELECT * FROM products WHERE id = ?').bind(String(p.id)).first();
+    if (!existing) return jsonResponse({ success: false, error: 'Produkti nuk u gjet.' }, 404);
+    const imageUnchanged = p.image === undefined || p.image === existing.image;
+    const product = normalizeProduct({ ...existing, ...p, image: p.image ?? existing.image }, imageUnchanged);
+    if (!product) return jsonResponse({ success: false, error: 'Të dhënat e produktit nuk janë të vlefshme.' }, 400);
 
-    const id = String(p.id);
-    const name = p.name;
-    const price = Number(p.price || 0);
-    const oldPrice = p.oldPrice != null ? Number(p.oldPrice) : null;
-    const discountBadge = p.discountBadge !== undefined ? p.discountBadge : null;
-    const category = p.category;
-    const stock = Number(p.stock != null ? p.stock : 0);
-    const image = p.image || '';
-    const description = p.description || '';
-    const badge = p.badge !== undefined ? p.badge : null;
-    const rating = Number(p.rating || 5.0);
-    const reviews = Number(p.reviews || 1);
-
-    await db.prepare(`
+    const result = await db.prepare(`
       UPDATE products SET
         name = ?, price = ?, oldPrice = ?, discountBadge = ?,
         category = ?, stock = ?, image = ?, description = ?,
         badge = ?, rating = ?, reviews = ?
       WHERE id = ?
-    `).bind(name, price, oldPrice, discountBadge, category, stock, image, description, badge, rating, reviews, id).run();
+    `).bind(product.name, product.price, product.oldPrice, product.discountBadge, product.category, product.stock, product.image, product.description, product.badge, product.rating, product.reviews, product.id).run();
+    if (!result.meta?.changes) return jsonResponse({ success: false, error: 'Produkti nuk u gjet.' }, 404);
 
-    return jsonResponse({ success: true, product: p });
+    return jsonResponse({ success: true, product });
   } catch (err) {
     return jsonResponse({ success: false, error: err.message }, 500);
   }
 }
 
 export async function onRequestDelete(context) {
+  if (!isSameOrigin(context.request)) return jsonResponse({ success: false, error: 'Kërkesa nuk lejohet.' }, 403);
+  const denied = await requireAdmin(context.request, context.env);
+  if (denied) return denied;
   const db = context.env.DB;
   if (!db) return jsonResponse({ error: 'Database binding DB not found' }, 500);
 
@@ -139,7 +149,8 @@ export async function onRequestDelete(context) {
     }
     if (!id) return jsonResponse({ error: 'Missing id parameter' }, 400);
 
-    await db.prepare('DELETE FROM products WHERE id = ?').bind(String(id)).run();
+    const result = await db.prepare('DELETE FROM products WHERE id = ?').bind(String(id)).run();
+    if (!result.meta?.changes) return jsonResponse({ success: false, error: 'Produkti nuk u gjet.' }, 404);
     return jsonResponse({ success: true, id });
   } catch (err) {
     return jsonResponse({ success: false, error: err.message }, 500);

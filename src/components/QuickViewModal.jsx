@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Star, ShoppingBag, Heart, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { X, ShoppingBag, Heart, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function QuickViewModal({ 
@@ -8,26 +8,24 @@ export default function QuickViewModal({
   onClose, 
   onAddToCart, 
   isWishlisted, 
-  isLoggedIn = false,
   onToggleWishlist,
   onOpenCart
 }) {
-  if (!isOpen || !product) return null;
-
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  if (!isOpen || !product) return null;
 
-  // Discounts are visible and applied ONLY for logged-in customers
-  const hasDiscount = Boolean(isLoggedIn && product.oldPrice && Number(product.oldPrice) > Number(product.price));
-  const displayPrice = hasDiscount
-    ? Number(product.price)
-    : (product.oldPrice && Number(product.oldPrice) > Number(product.price) ? Number(product.oldPrice) : Number(product.price));
+  const hasDiscount = Number(product.oldPrice) > Number(product.price);
+  const displayPrice = Number(product.price);
   const oldPrice = hasDiscount ? Number(product.oldPrice) : null;
   const discountBadge = hasDiscount
     ? (product.discountBadge || `-${Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%`)
     : null;
+  const stock = Number(product.stock) || 0;
+  const isOutOfStock = stock <= 0;
 
-  const handleAdd = (e) => {
+  const handleAdd = () => {
+    if (isOutOfStock) return;
     onAddToCart({ ...product, price: displayPrice, quantity });
     setAdded(true);
     try {
@@ -60,12 +58,6 @@ export default function QuickViewModal({
           </div>
 
           <div className="qv-details-side">
-            <div className="qv-rating">
-              <Star size={16} fill="#FFB300" color="#FFB300" />
-              <span>{product.rating}</span>
-              <span className="qv-reviews">({product.reviews} komente të verifikuara)</span>
-            </div>
-
             <h2 className="qv-title">{product.name}</h2>
 
             <div className="qv-pricing">
@@ -81,12 +73,12 @@ export default function QuickViewModal({
               <div className="qv-qty-picker">
                 <button onClick={() => setQuantity(Math.max(1, quantity - 1))}>-</button>
                 <span>{quantity}</span>
-                <button onClick={() => setQuantity(quantity + 1)}>+</button>
+                <button onClick={() => setQuantity(Math.min(stock, quantity + 1))} disabled={quantity >= stock}>+</button>
               </div>
 
-              <button className={`qv-add-btn ${added ? 'added' : ''}`} onClick={handleAdd}>
+              <button className={`qv-add-btn ${added ? 'added' : ''}`} onClick={handleAdd} disabled={isOutOfStock}>
                 <ShoppingBag size={18} />
-                <span>{added ? 'U shtua në shportë!' : 'Shto në Shportë'}</span>
+                <span>{isOutOfStock ? 'Jashtë stokut' : added ? 'U shtua në shportë!' : 'Shto në Shportë'}</span>
               </button>
 
               <button 

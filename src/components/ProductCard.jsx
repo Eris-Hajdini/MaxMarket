@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Heart, ShoppingBag, Check, Edit3, Star } from 'lucide-react';
+import { Heart, ShoppingBag, Check, Edit3 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function ProductCard({
   product,
   isWishlisted,
   isAdmin,
-  isLoggedIn = false,
   onToggleWishlist,
   onAddToCart,
   onQuickView,
@@ -14,18 +13,17 @@ export default function ProductCard({
 }) {
   const [justAdded, setJustAdded] = useState(false);
 
-  // Discounts are visible and applied ONLY for logged-in customers
-  const hasDiscount = Boolean(isLoggedIn && product.oldPrice && Number(product.oldPrice) > Number(product.price));
-  const displayPrice = hasDiscount
-    ? Number(product.price)
-    : (product.oldPrice && Number(product.oldPrice) > Number(product.price) ? Number(product.oldPrice) : Number(product.price));
+  const hasDiscount = Number(product.oldPrice) > Number(product.price);
+  const displayPrice = Number(product.price);
   const oldPrice = hasDiscount ? Number(product.oldPrice) : null;
   const discountPercent = hasDiscount
     ? (product.discountBadge || `-${Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%`)
     : null;
+  const isOutOfStock = Number(product.stock) <= 0;
 
   const handleAdd = (e) => {
     e.stopPropagation();
+    if (isOutOfStock) return;
     onAddToCart({
       ...product,
       price: displayPrice
@@ -43,15 +41,13 @@ export default function ProductCard({
     setTimeout(() => setJustAdded(false), 1600);
   };
 
-  const rating = product.rating || 4.8;
-  const reviewCount = product.reviews || product.reviewCount || 48;
-
   return (
     <div className="mz-product-card" onClick={() => onQuickView && onQuickView(product)}>
       {/* Product Image Area */}
       <div className="mz-pcard-img-wrap">
         <img src={product.image} alt={product.name} className="mz-pcard-img" loading="lazy" />
 
+        {isOutOfStock && <span className={`mz-pcard-badge mz-out-of-stock ${discountPercent ? 'has-discount' : ''}`}>Jashtë stokut</span>}
         {discountPercent && (
           <span className="mz-pcard-badge">{discountPercent}</span>
         )}
@@ -89,24 +85,16 @@ export default function ProductCard({
               )}
             </div>
 
-            <div className="mz-pcard-stars">
-              {[1, 2, 3, 4, 5].map(i => (
-                <Star
-                  key={i}
-                  size={12}
-                  fill={i <= Math.round(rating) ? '#f59e0b' : 'none'}
-                  color={i <= Math.round(rating) ? '#f59e0b' : '#d1d5db'}
-                />
-              ))}
-              <span className="mz-pcard-rating-text">{rating} ({reviewCount})</span>
-            </div>
           </div>
 
           <button
             className={`mz-pcard-cart-btn ${justAdded ? 'added' : ''}`}
             onClick={handleAdd}
+            disabled={isOutOfStock}
           >
-            {justAdded ? (
+            {isOutOfStock ? (
+              'Jashtë stokut'
+            ) : justAdded ? (
               <><Check size={14} /> U shtua</>
             ) : (
               <><ShoppingBag size={14} /> Shto në shportë</>

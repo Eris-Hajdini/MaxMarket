@@ -1,16 +1,29 @@
-# React + Vite
+# MixZone
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Customer storefront and store-owner dashboard built with React, Vite, Cloudflare Pages Functions, and D1.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm ci
+npm run dev
+```
 
-## React Compiler
+Run `npm run lint` and `npm run build` before publishing.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Cloudflare setup
 
-## Expanding the Oxlint configuration
+The Pages project needs the `DB` D1 binding configured in `wrangler.toml`, plus the `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` secrets. Set secrets in Cloudflare; do not put them in the repository. Generate a session secret with:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+For a new database, apply `schema.sql` once. Then apply versioned migrations:
+
+```sh
+npx wrangler d1 execute mixzone-db --remote --file=schema.sql
+npx wrangler d1 migrations apply mixzone-db --remote
+```
+
+The migration keeps product stock in sync with new orders and restores stock when an order is deleted. Admin login is unavailable until both Cloudflare secrets are configured.

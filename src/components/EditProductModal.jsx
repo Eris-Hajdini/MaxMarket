@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Save, Image as ImageIcon, Tag, FileText, DollarSign, Trash2, Edit3, Check, Upload } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import AiDescriptionButton from './AiDescriptionButton';
+import { prepareImageUpload } from '../utils/imageUpload';
 
 const SAMPLE_IMAGES = [
   { label: 'Set Porcelani', url: 'https://images.unsplash.com/photo-1614088445129-843c085e6834?auto=format&fit=crop&w=800&q=80' },
@@ -49,19 +50,15 @@ export default function EditProductModal({
 
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (file) {
-      if (file.size > 8 * 1024 * 1024) {
-        setError('Madhësia e fotos nuk duhet të kalojë 8MB.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setPhoto(event.target.result);
+      try {
+        setPhoto(await prepareImageUpload(file));
         setError('');
-      };
-      reader.readAsDataURL(file);
+      } catch (uploadError) {
+        setError(uploadError.message);
+      }
     }
   };
 
