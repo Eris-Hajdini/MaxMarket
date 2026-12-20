@@ -20,11 +20,15 @@ export default function CleanHero({ onShopNow, settings: rawSettings = {}, produ
     : 'Bli tani';
 
   return (
-    <section className="mz-hero">
+    <section className="mz-hero mz-editorial-hero">
       <div className="mz-hero-soft-bg" aria-hidden="true" />
 
       <div className="mz-hero-inner">
         <div className="mz-hero-left">
+          <div className="mz-hero-eyebrow">
+            <span className="mz-hero-eyebrow-mark" aria-hidden="true" />
+            {settings.heroBadge || 'Gjithçka për një shtëpi që ju ngjan'}
+          </div>
           <h1 className="mz-hero-title">
             {heroTitle.split('\n').map((line, idx) => (
               <React.Fragment key={idx}>
@@ -45,17 +49,30 @@ export default function CleanHero({ onShopNow, settings: rawSettings = {}, produ
               <ArrowRight size={17} />
             </button>
           </div>
+          <div className="mz-hero-note">
+            <span className="mz-hero-note-icon"><ShieldCheck size={17} /></span>
+            <span>Artikuj të përzgjedhur me kujdes <strong>për jetën e përditshme</strong></span>
+          </div>
         </div>
 
         <div className="mz-hero-right">
-          <div className="mz-hero-slider-wrap">
-            <div className="mz-hero-slider-stage mz-hero-slider-frameless">
-              <img
-                src={heroPhoto}
-                alt="MixZone produkte shtëpiake"
-                className="mz-hero-slide-img mz-hero-product-only is-active"
-                loading="eager"
-              />
+          <div className="mz-hero-visual">
+            <div className="mz-hero-slider-wrap">
+              <div className="mz-hero-slider-stage mz-hero-slider-frameless">
+                <img
+                  src={heroPhoto}
+                  alt="MixZone produkte shtëpiake"
+                  className="mz-hero-slide-img mz-hero-product-only is-active"
+                  loading="eager"
+                />
+              </div>
+            </div>
+            <div className="mz-hero-image-caption">
+              <span className="mz-hero-image-caption-icon"><Truck size={18} /></span>
+              <span>
+                <strong>Dërgesë në gjithë Kosovën</strong>
+                <small>Porosit lehtë, nga komoditeti i shtëpisë</small>
+              </span>
             </div>
           </div>
         </div>
