@@ -1,115 +1,110 @@
 import React, { useState } from 'react';
-import { Heart, ShoppingBag, Check, Star } from 'lucide-react';
+import { Check, Heart, ShoppingBag, Star } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function ProductCard({
   product,
+  categoryName,
   isWishlisted,
   onToggleWishlist,
   onAddToCart,
   onQuickView
 }) {
   const [justAdded, setJustAdded] = useState(false);
-
-  const hasDiscount = Number(product.oldPrice) > Number(product.price);
-  const displayPrice = Number(product.price);
-  const oldPrice = hasDiscount ? Number(product.oldPrice) : null;
-  const discountPercent = hasDiscount
-    ? (product.discountBadge || `-${Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%`)
-    : null;
+  const currentPrice = Number(product.price);
+  const previousPrice = Number(product.oldPrice);
+  const hasDiscount = previousPrice > currentPrice;
   const isOutOfStock = Number(product.stock) <= 0;
+  const discountPercent = hasDiscount
+    ? product.discountBadge || `-${Math.round(((previousPrice - currentPrice) / previousPrice) * 100)}%`
+    : null;
 
-  const handleAdd = (e) => {
-    e.stopPropagation();
+  const handleAddToCart = (event) => {
+    event.stopPropagation();
     if (isOutOfStock) return;
-    onAddToCart({
-      ...product,
-      price: displayPrice
-    });
+    onAddToCart({ ...product, price: currentPrice });
     setJustAdded(true);
     try {
-      const rect = e.target.getBoundingClientRect();
+      const bounds = event.currentTarget.getBoundingClientRect();
       confetti({
-        particleCount: 22,
-        spread: 55,
-        origin: { x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 2) / window.innerHeight },
-        colors: ['#111827', '#f59e0b', '#ea580c']
+        particleCount: 18,
+        spread: 48,
+        origin: {
+          x: (bounds.left + bounds.width / 2) / window.innerWidth,
+          y: (bounds.top + bounds.height / 2) / window.innerHeight
+        },
+        colors: ['#244ce8', '#81a0ff', '#17243a']
       });
     } catch (error) {
       console.warn('Could not show the add-to-cart animation:', error);
     }
-    setTimeout(() => setJustAdded(false), 1600);
+    window.setTimeout(() => setJustAdded(false), 1500);
   };
 
   const openQuickView = () => onQuickView?.(product);
 
   return (
-    <article className="mz-product-card">
-      <div className="mz-pcard-img-wrap">
+    <article className="shop-product-card">
+      <div className="shop-product-media">
         <button
           type="button"
-          className="mz-pcard-image-button"
+          className="shop-product-image-button"
           onClick={openQuickView}
           aria-label={`Shiko ${product.name}`}
         >
-          <img src={product.image} alt="" className="mz-pcard-img" loading="lazy" />
+          <img
+            src={product.image}
+            alt=""
+            className="shop-product-image"
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.onerror = null;
+              event.currentTarget.src = '/mixzone-icon.png';
+            }}
+          />
         </button>
-
-        {isOutOfStock && <span className={`mz-pcard-badge mz-out-of-stock ${discountPercent ? 'has-discount' : ''}`}>Jashtë stokut</span>}
-        {discountPercent && (
-          <span className="mz-pcard-badge">{discountPercent}</span>
-        )}
-
+        {product.badge && <span className="shop-product-tag">{product.badge}</span>}
+        {discountPercent && <span className="shop-product-discount">{discountPercent}</span>}
+        {isOutOfStock && <span className="shop-product-stock-status">Jashtë stokut</span>}
         <button
           type="button"
-          className={`mz-pcard-heart ${isWishlisted ? 'active' : ''}`}
-          onClick={e => { e.stopPropagation(); onToggleWishlist(product); }}
-          aria-label={isWishlisted ? 'Hiq nga dëshirat' : 'Shto në dëshirat'}
-          title={isWishlisted ? 'Hiq nga dëshirat' : 'Shto në dëshirat'}
+          className={`shop-product-favorite ${isWishlisted ? 'active' : ''}`}
+          onClick={() => onToggleWishlist(product)}
+          aria-label={isWishlisted ? 'Hiq nga të ruajturat' : 'Ruaj produktin'}
+          title={isWishlisted ? 'Hiq nga të ruajturat' : 'Ruaj produktin'}
         >
-          <Heart size={16} fill={isWishlisted ? '#e53935' : 'none'} color={isWishlisted ? '#e53935' : '#888'} />
+          <Heart size={18} fill={isWishlisted ? 'currentColor' : 'none'} />
         </button>
       </div>
 
-      <div className="mz-pcard-info">
-        <div className="mz-pcard-meta">
-          <span>{product.badge || product.category || 'Shtëpia'}</span>
+      <div className="shop-product-details">
+        <div className="shop-product-meta">
+          <span className="shop-product-category">{categoryName || product.category || 'Shtëpia'}</span>
           {Number(product.rating) > 0 && (
-            <span className="mz-pcard-rating" aria-label={`Vlerësimi ${product.rating} nga 5`}>
-              <Star size={12} fill="currentColor" /> {Number(product.rating).toFixed(1)}
+            <span className="shop-product-rating" aria-label={`Vlerësimi ${product.rating} nga 5`}>
+              <Star size={13} fill="currentColor" /> {Number(product.rating).toFixed(1)}
+              {Number(product.reviews) > 0 && <small>({product.reviews})</small>}
             </span>
           )}
         </div>
-        <h3 className="mz-pcard-name" title={product.name}>
-          <button type="button" className="mz-pcard-name-button" onClick={openQuickView}>
-            {product.name}
-          </button>
+
+        <h3 className="shop-product-name">
+          <button type="button" onClick={openQuickView}>{product.name}</button>
         </h3>
 
-        <div className="mz-pcard-bottom-row">
-          <div className="mz-pcard-price-stars">
-            <div className="mz-pcard-price-row">
-              <span className="mz-pcard-price">€{displayPrice.toFixed(2)}</span>
-              {oldPrice && (
-                <span className="mz-pcard-old-price">€{oldPrice.toFixed(2)}</span>
-              )}
-            </div>
-
+        <div className="shop-product-purchase">
+          <div className="shop-product-pricing">
+            <strong>€{currentPrice.toFixed(2)}</strong>
+            {hasDiscount && <del>€{previousPrice.toFixed(2)}</del>}
           </div>
-
           <button
             type="button"
-            className={`mz-pcard-cart-btn ${justAdded ? 'added' : ''}`}
-            onClick={handleAdd}
+            className={`shop-product-add ${justAdded ? 'added' : ''}`}
+            onClick={handleAddToCart}
             disabled={isOutOfStock}
+            aria-label={isOutOfStock ? `${product.name}, jashtë stokut` : `Shto ${product.name} në shportë`}
           >
-            {isOutOfStock ? (
-              'Jashtë stokut'
-            ) : justAdded ? (
-              <><Check size={14} /> U shtua</>
-            ) : (
-              <><ShoppingBag size={14} /> Shto në shportë</>
-            )}
+            {isOutOfStock ? 'Jashtë stokut' : justAdded ? <><Check size={16} /> U shtua</> : <><ShoppingBag size={16} /> Shto</>}
           </button>
         </div>
       </div>

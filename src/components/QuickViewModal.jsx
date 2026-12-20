@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, ShoppingBag, Heart, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { X, ShoppingBag, Heart, BadgeCheck, PackageCheck, Truck } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function QuickViewModal({ 
@@ -93,15 +93,15 @@ export default function QuickViewModal({
             <div className="qv-perks-box">
               <div className="qv-perk-item">
                 <Truck size={18} />
-                <span>Dërgesë e shpejtë në gjithë Kosovën brenda 24-48 orëve</span>
+                <span>Dërgesë në gjithë Kosovën</span>
               </div>
               <div className="qv-perk-item">
-                <RotateCcw size={18} />
-
+                <BadgeCheck size={18} />
+                <span>Pagesë gjatë pranimit të porosisë</span>
               </div>
               <div className="qv-perk-item">
-                <ShieldCheck size={18} />
-                <span>Garanci cilësie 100% origjinale nga MixZone</span>
+                <PackageCheck size={18} />
+                <span>Ndiq përditësimet e porosisë online</span>
               </div>
             </div>
           </div>

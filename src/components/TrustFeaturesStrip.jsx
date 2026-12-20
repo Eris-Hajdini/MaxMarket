@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { BadgeCheck, PackageCheck, Truck } from 'lucide-react';
 
 export default function TrustFeaturesStrip() {
   return (
@@ -8,23 +8,11 @@ export default function TrustFeaturesStrip() {
         <div className="clean-trust-grid">
           <div className="clean-trust-item">
             <div className="trust-icon-wrap">
-              <ShieldCheck size={26} strokeWidth={1.8} color="#1b4332" />
-            </div>
-            <div className="trust-text-wrap">
-              <h4 className="trust-title">Pagesë e sigurt</h4>
-              <p className="trust-desc">Bleni me besim</p>
-            </div>
-          </div>
-
-          <div className="clean-trust-divider" />
-
-          <div className="clean-trust-item">
-            <div className="trust-icon-wrap">
-              <Truck size={26} strokeWidth={1.8} color="#1b4332" />
+              <Truck size={26} strokeWidth={1.8} />
             </div>
             <div className="trust-text-wrap">
               <h4 className="trust-title">Dërgesë në Kosovë</h4>
-              <p className="trust-desc">Shpejt dhe në çdo qytet</p>
+              <p className="trust-desc">Porosit online nga kudo</p>
             </div>
           </div>
 
@@ -32,11 +20,23 @@ export default function TrustFeaturesStrip() {
 
           <div className="clean-trust-item">
             <div className="trust-icon-wrap">
-              <RotateCcw size={26} strokeWidth={1.8} color="#1b4332" />
+              <BadgeCheck size={26} strokeWidth={1.8} />
             </div>
             <div className="trust-text-wrap">
-              <h4 className="trust-title">Kthim i lehtë</h4>
-              <p className="trust-desc">Brenda 14 ditëve</p>
+              <h4 className="trust-title">Pagesë gjatë pranimit</h4>
+              <p className="trust-desc">Pa pagesë paraprake</p>
+            </div>
+          </div>
+
+          <div className="clean-trust-divider" />
+
+          <div className="clean-trust-item">
+            <div className="trust-icon-wrap">
+              <PackageCheck size={26} strokeWidth={1.8} />
+            </div>
+            <div className="trust-text-wrap">
+              <h4 className="trust-title">Ndiq porosinë</h4>
+              <p className="trust-desc">Kontrollo përditësimet online</p>
             </div>
           </div>
         </div>

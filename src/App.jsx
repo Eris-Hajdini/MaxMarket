@@ -78,6 +78,8 @@ function App() {
   const [storePage, setStorePage] = useState('home'); // 'home' (no products) or 'products' (all products)
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState('featured');
+  const [inStockOnly, setInStockOnly] = useState(false);
 
   // Keep the existing store settings for the announcement and contact details.
   const [siteSettings, setSiteSettings] = useState(() => {
@@ -592,18 +594,33 @@ function App() {
         (p.description && p.description.toLowerCase().includes(q));
     }
 
-    return matchesCategory && matchesSearch;
+    const matchesStock = !inStockOnly || Number(p.stock) > 0;
+    return matchesCategory && matchesSearch && matchesStock;
+  });
+
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortOrder === 'price-low') return Number(a.price) - Number(b.price);
+    if (sortOrder === 'price-high') return Number(b.price) - Number(a.price);
+    if (sortOrder === 'rating') {
+      return Number(b.rating || 0) - Number(a.rating || 0) || Number(b.reviews || 0) - Number(a.reviews || 0);
+    }
+    if (sortOrder === 'newest') {
+      const aCreated = Date.parse(a.createdAt || '');
+      const bCreated = Date.parse(b.createdAt || '');
+      if (Number.isFinite(aCreated) && Number.isFinite(bCreated)) return bCreated - aCreated;
+      if (Number.isFinite(aCreated)) return -1;
+      if (Number.isFinite(bCreated)) return 1;
+      return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
+    }
+    return Number(b.rating || 0) - Number(a.rating || 0) || Number(b.reviews || 0) - Number(a.reviews || 0);
   });
 
   const isAdmin = currentUser && currentUser.role === 'admin';
-  const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
 
   // Filter orders that belong ONLY to the currently logged in customer
   const clientUserOrders = currentUser && !isAdmin
     ? orders.filter((o) => o.email?.toLowerCase() === currentUser.email?.toLowerCase())
     : [];
-
-  const hasClientOrders = clientUserOrders.length > 0;
 
   // Check if LOGGED IN customer has an order "on the way"
   const onTheWayOrderForBanner = currentUser && !isAdmin && clientUserOrders.find((o) => o.status === 'on_the_way');
@@ -685,34 +702,30 @@ function App() {
             </div>
           )}
 
-          <div className="storefront-announcement">
-            {siteSettings.topbarText || 'Dërgesë në gjithë Kosovën • Pagesë gjatë pranimit'}
-          </div>
-
-          {/* Clean Navbar matching screenshot */}
           <Navbar
             cartCount={cart.reduce((s, i) => s + i.quantity, 0)}
             wishlistCount={wishlist.length}
-            ordersCount={orders.length}
-            pendingOrdersCount={pendingOrdersCount}
             currentUser={currentUser}
-            hasClientOrders={hasClientOrders}
             categories={categoriesList}
             topbarText={siteSettings.topbarText}
             activeCategory={activeCategory}
             currentPage={storePage}
+            searchQuery={searchQuery}
             onNavigatePage={setStorePage}
             onSelectCategory={(catId) => {
               setActiveCategory(catId);
               setSearchQuery('');
             }}
+            onSearchChange={(query) => {
+              setSearchQuery(query);
+              setActiveCategory('all');
+              if (query.trim()) setStorePage('products');
+            }}
             onOpenCart={() => setIsCartOpen(true)}
             onOpenWishlist={() => setIsWishlistOpen(true)}
-            onOpenOrders={() => setViewMode('admin')}
             onOpenCustomerOrders={() => setIsCustomerOrdersOpen(true)}
             onOpenAuth={() => setIsAuthOpen(true)}
             onLogout={handleLogout}
-            onReplayIntro={() => setShowIntro(true)}
           />
 
           {/* LIVE BANNER FOR CUSTOMER: Shown when their order is ON THE WAY! */}
@@ -739,7 +752,6 @@ function App() {
                 products={productsList}
                 categories={categoriesList}
                 wishlist={wishlist}
-                settings={siteSettings}
                 onSelectCategory={(categoryId) => {
                   setActiveCategory(categoryId);
                   setSearchQuery('');
@@ -807,18 +819,22 @@ function App() {
                   <div className="mz-products-page-header">
                     <div>
                       <h1 className="mz-products-page-title">
-                        {activeCategory === 'all'
+                        {searchQuery.trim()
+                          ? 'Rezultatet e kërkimit'
+                          : activeCategory === 'all'
                           ? 'Të gjitha produktet'
                           : activeCategory === 'offers'
                           ? 'Ofertat Speciale'
                           : (categoriesList.find(c => c.id === activeCategory)?.name || 'Kategoria')}
                       </h1>
                       <p className="mz-products-page-subtitle">
-                        Shfletoni katalogun tonë cilësor për çdo kënd të shtëpisë tuaj.
+                        {searchQuery.trim()
+                          ? `Kërkuat “${searchQuery.trim()}”`
+                          : 'Zbuloni produkte të përzgjedhura për çdo kënd të shtëpisë.'}
                       </p>
                     </div>
                     <div className="mz-products-count-badge">
-                      {filteredProducts.length} produkte gjithsej
+                      {sortedProducts.length} {sortedProducts.length === 1 ? 'produkt' : 'produkte'}
                     </div>
                   </div>
 
@@ -857,6 +873,31 @@ function App() {
                     </button>
                   </div>
 
+                  <div className="store-catalog-tools">
+                    <span className="store-catalog-result-count">
+                      {sortedProducts.length} rezultate
+                      {searchQuery.trim() && <> për <strong>“{searchQuery.trim()}”</strong></>}
+                    </span>
+                    <label className="store-stock-toggle">
+                      <input
+                        type="checkbox"
+                        checked={inStockOnly}
+                        onChange={(event) => setInStockOnly(event.target.checked)}
+                      />
+                      Vetëm në stok
+                    </label>
+                    <label className="store-sort-control">
+                      <span>Rendit sipas</span>
+                      <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
+                        <option value="featured">Të preferuarat</option>
+                        <option value="newest">Më të rejat</option>
+                        <option value="rating">Vlerësimi më i lartë</option>
+                        <option value="price-low">Çmimi: nga i ulëti</option>
+                        <option value="price-high">Çmimi: nga i larti</option>
+                      </select>
+                    </label>
+                  </div>
+
                   {/* ADMIN ACTIONS: Shto Produktin+ & Edit Options */}
                   {isAdmin && (
                     <div className="admin-actions-bar">
@@ -878,20 +919,14 @@ function App() {
                   )}
 
                   {/* Live search active indicator */}
-                  {searchQuery.trim() && (
-                    <div className="search-active-pill">
-                      <span>Rezultatet për: <strong>"{searchQuery}"</strong> ({filteredProducts.length} produkte)</span>
-                      <button onClick={() => setSearchQuery('')}>✕ Fshij kërkimin</button>
-                    </div>
-                  )}
-
                   {/* Products Grid */}
-                  {filteredProducts.length > 0 ? (
+                  {sortedProducts.length > 0 ? (
                     <div className="clean-products-grid">
-                      {filteredProducts.map((product) => (
+                      {sortedProducts.map((product) => (
                         <ProductCard
                           key={product.id}
                           product={product}
+                          categoryName={categoriesList.find((category) => String(category.id) === String(product.category))?.name}
                           isWishlisted={wishlist.some((item) => item.id === product.id)}
                           onToggleWishlist={handleToggleWishlist}
                           onAddToCart={handleAddToCart}
@@ -922,8 +957,21 @@ function App() {
           </main>
 
           {/* Footer */}
-          <Footer 
+          <Footer
             siteSettings={siteSettings}
+            onShowAll={() => {
+              setActiveCategory('all');
+              setSearchQuery('');
+              setStorePage('products');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onShowOffers={() => {
+              setActiveCategory('offers');
+              setSearchQuery('');
+              setStorePage('products');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onTrackOrders={() => setIsCustomerOrdersOpen(true)}
           />
         </>
       )}
