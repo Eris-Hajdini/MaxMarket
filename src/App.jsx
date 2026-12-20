@@ -78,7 +78,7 @@ function App() {
     (currentUser?.role === 'client' && currentUser.id));
 
   const [viewMode, setViewMode] = useState('store');
-  const [showIntro, setShowIntro] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
   const [apiNotice, setApiNotice] = useState('');
 
   const [isLoginIntro, setIsLoginIntro] = useState(false);
