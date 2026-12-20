@@ -13,9 +13,15 @@ const CATEGORY_IMAGES = {
 
 const HERO_SCENES = [
   {
-    title: 'Lodra & kuzhinë',
-    eyebrow: 'IDE TË PËRZGJEDHURA PËR PËRDITSHMËRINË',
+    title: 'Lodra, shkollë & zyrë',
+    eyebrow: 'IDE PËR MËSIM, PUNË DHE KOHË TË LIRË',
     items: [
+      {
+        title: 'Çanta & shkollë',
+        note: 'Gati për çdo ditë',
+        alt: 'Çantë shpine për shkollë',
+        image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=80'
+      },
       {
         title: 'Lodra',
         note: 'Ngjyra dhe lojë',
@@ -23,40 +29,34 @@ const HERO_SCENES = [
         image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=700&q=80'
       },
       {
-        title: 'Kuzhina',
-        note: 'Gatim më praktik',
-        alt: 'Pajisje dhe aksesorë kuzhine',
-        image: CATEGORY_IMAGES.kitchen
-      },
-      {
-        title: 'Tryeza',
-        note: 'Detaje për shtëpinë',
-        alt: 'Ide për tryezën dhe ambientin e shtëpisë',
-        image: CATEGORY_IMAGES.dining
+        title: 'Pajisje zyre',
+        note: 'Hapësirë produktive',
+        alt: 'Laptop dhe pajisje për hapësirën e punës',
+        image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80'
       }
     ]
   },
   {
-    title: 'Shkollë, zyrë & vazo',
-    eyebrow: 'INSPIRIM PËR MËSIM, PUNË DHE SHTËPI',
+    title: 'Kopsht & gjelbërim',
+    eyebrow: 'FRESKI DHE IDE PËR HAPËSIRËN E JASHTME',
     items: [
       {
-        title: 'Pajisje shkollore',
-        note: 'Gati për mësim',
-        alt: 'Pajisje shkollore dhe fletore',
-        image: 'https://images.unsplash.com/photo-1453738773917-9c3eff1db985?auto=format&fit=crop&w=700&q=80'
-      },
-      {
-        title: 'Zyra',
-        note: 'Hapësirë produktive',
-        alt: 'Hapësirë pune dhe pajisje zyre',
-        image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=700&q=80'
+        title: 'Vegla kopshti',
+        note: 'Për kujdesin e bimëve',
+        alt: 'Kujdes dhe punë në kopsht',
+        image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80'
       },
       {
         title: 'Vazo & lule',
         note: 'Gjelbërim në shtëpi',
-        alt: 'Vazo dhe bimë dekorative',
+        alt: 'Vazo me bimë dekorative',
         image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        title: 'Kopsht i bukur',
+        note: 'Detaje për ambientin',
+        alt: 'Bimë dhe gjelbërim për ambientin e jashtëm',
+        image: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=700&q=80'
       }
     ]
   }
