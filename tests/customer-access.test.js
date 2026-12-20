@@ -9,6 +9,7 @@ import {
 import { onRequestGet as getProducts } from '../functions/api/products.js';
 import { onRequestGet as getOrders, onRequestPost as createOrder } from '../functions/api/orders.js';
 import { onRequestPost as loginAdmin } from '../functions/api/admin/session.js';
+import { registerCustomerApi } from '../src/services/api.js';
 
 class FakeD1 {
   accounts = [];
@@ -143,6 +144,7 @@ test('customer sessions gate discounts and bind order history to the account', a
     env
   });
   assert.equal(registration.status, 201);
+  assert.match(env.DB.accounts[0].passwordHash, /^100000:/);
   const registeredUser = (await registration.json()).user;
   assert.equal(registeredUser.role, 'client');
   assert.ok(registeredUser.id);
@@ -247,4 +249,17 @@ test('admin sign-in accepts the Admin username but retains the configured passwo
     env
   });
   assert.equal(weakPassword.status, 401);
+});
+
+test('customer registration shows a helpful message for non-JSON server errors', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('error code: 1101', { status: 500 });
+  try {
+    await assert.rejects(
+      registerCustomerApi({ name: 'Test', surname: 'Customer', email: 'test@example.com', password: 'P@ssword1234' }),
+      /Llogaria nuk mund të krijohej/
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
