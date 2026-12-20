@@ -4,12 +4,11 @@ import { HouseMLogo } from './BrandLogo';
 import { loginAdminApi, loginCustomerApi, registerCustomerApi } from '../services/api';
 
 export default function AuthModal({ isOpen = true, onClose, onLoginSuccess }) {
-  const [accountType, setAccountType] = useState('customer');
   const [customerMode, setCustomerMode] = useState('login');
   const [name, setName] = useState('');
   const [surname, setSurname] = useState('');
   const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('Admin');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -20,18 +19,19 @@ export default function AuthModal({ isOpen = true, onClose, onLoginSuccess }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
-    if (accountType === 'customer' && customerMode === 'register' && password !== confirmPassword) {
+    if (customerMode === 'register' && password !== confirmPassword) {
       setError('Fjalëkalimet nuk përputhen.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const user = accountType === 'admin'
-        ? await loginAdminApi(username, password)
-        : customerMode === 'register'
-          ? await registerCustomerApi({ name, surname, email, password })
-          : await loginCustomerApi(email, password);
+      const isAdminLogin = customerMode === 'login' && identifier.trim().toLowerCase() === 'admin';
+      const user = customerMode === 'register'
+        ? await registerCustomerApi({ name, surname, email, password })
+        : isAdminLogin
+          ? await loginAdminApi('Admin', password)
+          : await loginCustomerApi(identifier.trim(), password);
       onLoginSuccess(user);
       onClose();
       setPassword('');
@@ -43,10 +43,13 @@ export default function AuthModal({ isOpen = true, onClose, onLoginSuccess }) {
     }
   };
 
-  const selectAccountType = (type) => {
-    setAccountType(type);
+  const changeCustomerMode = (mode) => {
+    setCustomerMode(mode);
     setError('');
   };
+  const submitLabel = isSubmitting
+    ? customerMode === 'register' ? 'Duke krijuar llogarinë…' : 'Duke u kyçur…'
+    : customerMode === 'register' ? 'Krijo llogari' : 'Kyçu';
 
   return (
     <div className="auth-modal-backdrop" onClick={onClose}>
@@ -62,51 +65,17 @@ export default function AuthModal({ isOpen = true, onClose, onLoginSuccess }) {
 
         <div className="clean-auth-header">
           <div className="clean-auth-logo-wrap">
-            <HouseMLogo size={38} color="#1e473b" />
+            <HouseMLogo size={38} />
           </div>
           <h2 className="clean-auth-title" id="account-dialog-title">
-            {accountType === 'admin'
-              ? 'Hyrja e pronarit'
-              : customerMode === 'register' ? 'Krijo llogari' : 'Mirë se u ktheve'}
+            {customerMode === 'register' ? 'Krijo llogari' : 'Mirë se u ktheve'}
           </h2>
           <p className="clean-auth-subtitle">
-            {accountType === 'admin'
-              ? 'Hyr në panelin e menaxhimit të dyqanit.'
-              : 'Krijo llogari për të parë zbritjet dhe për të ndjekur porositë.'}
+            {customerMode === 'register'
+              ? 'Regjistrohu për të parë zbritjet dhe për të ndjekur porositë.'
+              : 'Hyr në llogarinë tënde për zbritje dhe porosi.'}
           </p>
         </div>
-
-        <div className="clean-auth-account-tabs" role="tablist" aria-label="Lloji i llogarisë">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={accountType === 'customer'}
-            className={accountType === 'customer' ? 'active' : ''}
-            onClick={() => selectAccountType('customer')}
-          >
-            <UserRound size={15} /> Klient
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={accountType === 'admin'}
-            className={accountType === 'admin' ? 'active' : ''}
-            onClick={() => selectAccountType('admin')}
-          >
-            Pronari
-          </button>
-        </div>
-
-        {accountType === 'customer' && (
-          <div className="clean-auth-mode-tabs" aria-label="Hyrja ose regjistrimi">
-            <button type="button" className={customerMode === 'login' ? 'active' : ''} onClick={() => { setCustomerMode('login'); setError(''); }}>
-              Kyçu
-            </button>
-            <button type="button" className={customerMode === 'register' ? 'active' : ''} onClick={() => { setCustomerMode('register'); setError(''); }}>
-              Krijo llogari
-            </button>
-          </div>
-        )}
 
         {error && (
           <div className="clean-auth-alert error" role="alert">
@@ -116,7 +85,7 @@ export default function AuthModal({ isOpen = true, onClose, onLoginSuccess }) {
         )}
 
         <form onSubmit={handleSubmit} className="clean-auth-form">
-          {accountType === 'customer' && customerMode === 'register' && (
+          {customerMode === 'register' && (
             <div className="clean-auth-name-fields">
               <div className="clean-form-group">
                 <label className="clean-form-label" htmlFor="customer-name">Emri</label>
@@ -149,65 +118,51 @@ export default function AuthModal({ isOpen = true, onClose, onLoginSuccess }) {
             </div>
           )}
 
-          {accountType === 'admin' ? (
-            <div className="clean-form-group">
-              <label className="clean-form-label" htmlFor="admin-username">Emri i përdoruesit</label>
-              <div className="clean-input-wrap">
-                <UserRound size={18} className="clean-field-icon" />
-                <input
-                  id="admin-username"
-                  type="text"
-                  className="clean-text-input"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  autoComplete="username"
-                  required
-                />
-              </div>
+          <div className="clean-form-group">
+            <label className="clean-form-label" htmlFor={customerMode === 'register' ? 'customer-email' : 'auth-identifier'}>
+              {customerMode === 'register' ? 'Email' : 'Email ose përdoruesi'}
+            </label>
+            <div className="clean-input-wrap">
+              {customerMode === 'register'
+                ? <Mail size={18} className="clean-field-icon" />
+                : <UserRound size={18} className="clean-field-icon" />}
+              <input
+                id={customerMode === 'register' ? 'customer-email' : 'auth-identifier'}
+                type={customerMode === 'register' ? 'email' : 'text'}
+                className="clean-text-input"
+                placeholder={customerMode === 'register' ? 'ju@example.com' : 'Email ose emër përdoruesi'}
+                value={customerMode === 'register' ? email : identifier}
+                onChange={(event) => customerMode === 'register' ? setEmail(event.target.value) : setIdentifier(event.target.value)}
+                autoComplete={customerMode === 'register' ? 'email' : 'username'}
+                maxLength={254}
+                required
+              />
             </div>
-          ) : (
-            <div className="clean-form-group">
-              <label className="clean-form-label" htmlFor="customer-email">Email</label>
-              <div className="clean-input-wrap">
-                <Mail size={18} className="clean-field-icon" />
-                <input
-                  id="customer-email"
-                  type="email"
-                  className="clean-text-input"
-                  placeholder="ju@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  autoComplete="email"
-                  maxLength={254}
-                  required
-                />
-              </div>
-            </div>
-          )}
+          </div>
 
           <div className="clean-form-group">
-            <label className="clean-form-label" htmlFor={accountType === 'admin' ? 'admin-password' : 'customer-password'}>Fjalëkalimi</label>
+            <label className="clean-form-label" htmlFor="auth-password">Fjalëkalimi</label>
             <div className="clean-input-wrap">
               <Lock size={18} className="clean-field-icon" />
               <input
-                id={accountType === 'admin' ? 'admin-password' : 'customer-password'}
+                id="auth-password"
                 type="password"
                 className="clean-text-input"
-                placeholder={accountType === 'admin' ? 'Fjalëkalimi i administratorit' : 'Fjalëkalimi'}
+                placeholder="Fjalëkalimi"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                autoComplete={customerMode === 'register' && accountType === 'customer' ? 'new-password' : 'current-password'}
-                minLength={customerMode === 'register' && accountType === 'customer' ? 10 : undefined}
+                autoComplete={customerMode === 'register' ? 'new-password' : 'current-password'}
+                minLength={customerMode === 'register' ? 10 : undefined}
                 maxLength={256}
                 required
               />
             </div>
-            {accountType === 'customer' && customerMode === 'register' && (
+            {customerMode === 'register' && (
               <small className="clean-auth-field-hint">Përdorni të paktën 10 karaktere.</small>
             )}
           </div>
 
-          {accountType === 'customer' && customerMode === 'register' && (
+          {customerMode === 'register' && (
             <div className="clean-form-group">
               <label className="clean-form-label" htmlFor="customer-confirm-password">Përsërit fjalëkalimin</label>
               <div className="clean-input-wrap">
@@ -228,16 +183,16 @@ export default function AuthModal({ isOpen = true, onClose, onLoginSuccess }) {
           )}
 
           <button type="submit" className="clean-auth-submit-btn" disabled={isSubmitting}>
-            {accountType === 'customer' && customerMode === 'register' ? <UserPlus size={18} /> : <LogIn size={18} />}
-            <span>
-              {isSubmitting
-                ? 'Duke u kyçur…'
-                : accountType === 'admin'
-                  ? 'Hyr në panel'
-                  : customerMode === 'register' ? 'Krijo llogari' : 'Kyçu'}
-            </span>
+            {customerMode === 'register' ? <UserPlus size={18} /> : <LogIn size={18} />}
+            <span>{submitLabel}</span>
           </button>
         </form>
+
+        <div className="clean-auth-footer">
+          <button type="button" className="clean-auth-mode-switch" onClick={() => changeCustomerMode(customerMode === 'register' ? 'login' : 'register')}>
+            {customerMode === 'register' ? 'Ke llogari? Kyçu' : 'Krijo llogari për zbritje'}
+          </button>
+        </div>
       </div>
     </div>
   );
