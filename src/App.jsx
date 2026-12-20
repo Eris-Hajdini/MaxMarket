@@ -50,7 +50,7 @@ const WISHLIST_STORAGE_KEY = 'mixzone_wishlist_v1';
 const DEFAULT_SITE_SETTINGS = {
   topbarText: 'Dërgesa në të gjithë Kosovën • Kthime të thjeshta',
   heroBadge: 'Koleksioni i Ri 2026 • MixZone',
-  heroTitle: 'Gjithçka thelbësore\npër një shtëpi',
+  heroTitle: 'Gjithçka\nthelbësore për\nnjë shtëpi',
   heroHighlight: 'me stil',
   heroSubtitle: 'Cilësi e lartë. Praktike. Çmime të volitshme për çdo ditë në shtëpinë tuaj.',
   heroBtn1: 'Eksploro koleksionin',
