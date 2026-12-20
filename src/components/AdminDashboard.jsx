@@ -18,7 +18,6 @@ import {
   Trash2,
   Edit3,
   PlusCircle,
-  MoreHorizontal,
   X,
   Menu,
   BarChart3,
@@ -37,6 +36,9 @@ const TRANSPORT_COMPANIES = [
   { value: 'Posta e shpejtë', label: '⚡ Posta e shpejtë' },
   { value: 'PostaCheetah', label: '🐆 PostaCheetah' },
 ];
+
+const getCategoryName = (categoryId, categories) =>
+  categories.find((category) => String(category.id) === String(categoryId))?.name || categoryId;
 
 export default function AdminDashboard({
   products,
@@ -212,7 +214,7 @@ export default function AdminDashboard({
       return {
         id: prod.id,
         name: prod.name,
-        category: prod.category,
+        category: getCategoryName(prod.category, categories),
         image: prod.image,
         revenue: `€${orderRevenue.toFixed(2)}`,
         unitsSold: orderUnits
@@ -220,7 +222,7 @@ export default function AdminDashboard({
     });
 
     return list.sort((a, b) => b.unitsSold - a.unitsSold).slice(0, 5);
-  }, [products, dashboardOrders]);
+  }, [products, dashboardOrders, categories]);
 
   const visibleOrders = useMemo(() => orders
     .filter((order) => ordersStatusFilter === 'all' || order.status === ordersStatusFilter)
@@ -275,7 +277,7 @@ export default function AdminDashboard({
       if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
       return `"${text.replaceAll('"', '""')}"`;
     };
-    const headers = ['Order ID', 'Date', 'Name', 'Surname', 'Email', 'Phone', 'Address', 'City', 'Items', 'Total EUR', 'Status', 'Transport company'];
+    const headers = ['ID e porosisë', 'Data', 'Emri', 'Mbiemri', 'Email', 'Telefoni', 'Adresa', 'Qyteti', 'Artikujt', 'Totali (EUR)', 'Statusi', 'Kompania e transportit'];
     const rows = visibleOrders.map((order) => [
       order.orderId,
       order.createdAt,
@@ -287,7 +289,7 @@ export default function AdminDashboard({
       order.city,
       (order.items || []).map((item) => `${item.quantity} x ${item.name} (€${Number(item.price).toFixed(2)})`).join('; '),
       Number(order.total || 0).toFixed(2),
-      order.status,
+      order.status === 'completed' ? 'Përfunduar' : order.status === 'on_the_way' ? 'Në dërgesë' : 'Në pritje',
       order.transportCompany
     ]);
     const content = `\uFEFF${[headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
@@ -392,7 +394,7 @@ export default function AdminDashboard({
           </div>
           <div className="admin-brand-info">
             <h2>MixZone</h2>
-            <span>Admin Panel</span>
+            <span>Paneli i Administratorit</span>
           </div>
         </div>
 
@@ -404,7 +406,7 @@ export default function AdminDashboard({
           >
             <div className="nav-item-left">
               <Home size={19} />
-              <span>Dashboard</span>
+              <span>Pasqyra</span>
             </div>
           </button>
 
@@ -445,7 +447,7 @@ export default function AdminDashboard({
           >
             <div className="nav-item-left">
               <Users size={19} />
-              <span>Customers</span>
+              <span>Klientët</span>
             </div>
             <span className="nav-badge-pill">{uniqueCustomersCount}</span>
           </button>
@@ -456,7 +458,7 @@ export default function AdminDashboard({
           >
             <div className="nav-item-left">
               <Tag size={19} />
-              <span>Discounts</span>
+              <span>Zbritjet</span>
             </div>
           </button>
 
@@ -466,7 +468,7 @@ export default function AdminDashboard({
           >
             <div className="nav-item-left">
               <Boxes size={19} />
-              <span>Inventory</span>
+              <span>Magazina</span>
             </div>
           </button>
 
@@ -505,13 +507,13 @@ export default function AdminDashboard({
             >
               <div className="admin-avatar">A</div>
               <span className="admin-user-name">
-                Admin <ChevronDown size={14} />
+                Administratori <ChevronDown size={14} />
               </span>
 
               {showProfileMenu && (
                 <div className="admin-profile-menu">
                   <button className="menu-item-btn text-danger" onClick={onLogout}>
-                    <LogOut size={15} /> Dil (Logout)
+                    <LogOut size={15} /> Dil nga llogaria
                   </button>
                 </div>
               )}
@@ -527,8 +529,8 @@ export default function AdminDashboard({
               {/* Dashboard Title & Date Range Picker */}
               <div className="dashboard-header-row">
                 <div className="dashboard-title-area">
-                  <h1>Admin Dashboard</h1>
-                  <p>Welcome back! Here's what's happening with your store.</p>
+                  <h1>Paneli i Administratorit</h1>
+                  <p>Mirë se u kthyet! Ja çfarë po ndodh në dyqanin tuaj.</p>
                 </div>
 
                 <div style={{ position: 'relative' }}>
@@ -637,7 +639,7 @@ export default function AdminDashboard({
                       <Users size={24} />
                     </div>
                     <div className="stat-card-info">
-                      <span className="stat-label">Customers</span>
+                      <span className="stat-label">Klientët</span>
                       <h3 className="stat-value">{uniqueCustomersCount}</h3>
                       <span className="stat-trend" style={{ color: uniqueCustomersCount > 0 ? '#16a34a' : '#64748b' }}>
                         {uniqueCustomersCount} me porosi
@@ -667,13 +669,18 @@ export default function AdminDashboard({
                     </h3>
 
                     <div className="timeframe-pill-group">
-                      {['7D', '30D', '90D', '1Y'].map((tf) => (
+                      {[
+                        { value: '7D', label: '7 ditë' },
+                        { value: '30D', label: '30 ditë' },
+                        { value: '90D', label: '90 ditë' },
+                        { value: '1Y', label: '1 vit' }
+                      ].map(({ value, label }) => (
                         <button
-                          key={tf}
-                          className={`timeframe-btn ${selectedTimeframe === tf ? 'active' : ''}`}
-                          onClick={() => setSelectedTimeframe(tf)}
+                          key={value}
+                          className={`timeframe-btn ${selectedTimeframe === value ? 'active' : ''}`}
+                          onClick={() => setSelectedTimeframe(value)}
                         >
-                          {tf}
+                          {label}
                         </button>
                       ))}
                     </div>
@@ -739,10 +746,10 @@ export default function AdminDashboard({
                 <div className="dashboard-panel-card">
                   <div className="panel-header-row">
                     <h3 className="panel-title-with-icon">
-                      <span>Recent Activity</span>
+                      <span>Aktiviteti i fundit</span>
                     </h3>
                     <span className="view-all-link" onClick={() => setActiveTab('orders')}>
-                      View all →
+                      Shiko të gjitha →
                     </span>
                   </div>
 
@@ -779,95 +786,9 @@ export default function AdminDashboard({
                 </div>
               </div>
 
-              {/* ── Bottom Row: Recent Orders Table & Product Performance ── */}
+              {/* ── Performanca e produkteve ── */}
               <div className="dashboard-bottom-row">
-                {/* Left: Recent Orders Table */}
-                <div className="dashboard-panel-card">
-                  <div className="panel-header-row">
-                    <h3 className="panel-title-with-icon">
-                      <ShoppingCart size={19} color="#2563eb" />
-                      <span>Recent Orders</span>
-                    </h3>
-                    <span className="view-all-link" onClick={() => setActiveTab('orders')}>
-                      View all →
-                    </span>
-                  </div>
-
-                  <div className="table-responsive-container">
-                    <table className="admin-orders-table">
-                      <thead>
-                        <tr>
-                          <th>Order ID</th>
-                          <th>Customer</th>
-                          <th>Date</th>
-                          <th>Status</th>
-                          <th>Totali</th>
-                          <th></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {orders.length === 0 ? (
-                          <tr>
-                            <td colSpan="6" style={{ textAlign: 'center', padding: '38px 20px', color: '#64748b' }}>
-                              <ShoppingCart size={32} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.35 }} />
-                              <strong style={{ display: 'block', color: '#1e293b', marginBottom: '4px' }}>
-                                Nuk ka asnjë porosi të kryer (0 porosi)
-                              </strong>
-                              <span>Bëni një porosi në dyqan si klient për ta parë këtu në kohë reale (+1)!</span>
-                            </td>
-                          </tr>
-                        ) : (
-                          orders.slice(0, 5).map((order) => {
-                            const isDelivered = order.status === 'completed';
-                            const isProcessing = order.status === 'on_the_way';
-
-                            return (
-                              <tr
-                                key={order.orderId}
-                                style={{ cursor: 'pointer' }}
-                                onClick={() => setSelectedOrderForAction(order)}
-                              >
-                                <td>
-                                  <span className="order-code-val">{order.orderId}</span>
-                                </td>
-                                <td>
-                                  <span className="order-cust-name">{order.name} {order.surname}</span>
-                                </td>
-                                <td>
-                                  <span className="order-date-text">{order.createdAt || 'Sot'}</span>
-                                </td>
-                                <td>
-                                  <span
-                                    className={`status-pill-badge ${isDelivered ? 'delivered' : isProcessing ? 'processing' : 'pending'}`}
-                                  >
-                                    {isDelivered ? 'Delivered' : isProcessing ? 'Processing' : 'Pending'}
-                                  </span>
-                                </td>
-                                <td>
-                                  <span className="order-total-bold">€{Number(order.total || 0).toFixed(2)}</span>
-                                </td>
-                                <td>
-                                  <button
-                                    className="order-action-dots-btn"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSelectedOrderForAction(order);
-                                    }}
-                                    title="Menaxho porosinë"
-                                  >
-                                    <MoreHorizontal size={18} />
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Right: Product Performance (Sorted by best performance descending) */}
+                {/* Performanca renditet sipas shitjeve */}
                 <div className="dashboard-panel-card">
                   <div className="panel-header-row">
                     <div>
@@ -1043,7 +964,7 @@ export default function AdminDashboard({
                             </td>
                             <td>
                               <span className={`status-pill-badge ${order.status === 'completed' ? 'delivered' : order.status === 'on_the_way' ? 'processing' : 'pending'}`}>
-                                {order.status === 'completed' ? 'Delivered' : order.status === 'on_the_way' ? 'Processing (Rrugës)' : 'Pending'}
+                                {order.status === 'completed' ? 'Përfunduar' : order.status === 'on_the_way' ? 'Në dërgesë' : 'Në pritje'}
                               </span>
                             </td>
                             <td>
@@ -1168,7 +1089,7 @@ export default function AdminDashboard({
                       <th>Kategoria</th>
                       <th>Çmimi</th>
                       <th>Çmimi i Vjetër / Zbritja</th>
-                      <th>Badge</th>
+                      <th>Etiketa</th>
                       <th>Veprime</th>
                     </tr>
                   </thead>
@@ -1188,7 +1109,7 @@ export default function AdminDashboard({
                             </div>
                           </td>
                           <td>
-                            <span style={{ textTransform: 'capitalize' }}>{product.category}</span>
+                            <span>{getCategoryName(product.category, categories)}</span>
                           </td>
                           <td><strong>€{product.price.toFixed(2)}</strong></td>
                           <td>
@@ -1476,7 +1397,7 @@ export default function AdminDashboard({
                               </div>
                             </td>
                             <td>
-                              <span style={{ textTransform: 'capitalize' }}>{p.category}</span>
+                              <span>{getCategoryName(p.category, categories)}</span>
                             </td>
                             <td>
                               <strong style={{ color: '#ea580c', fontSize: '1.05rem' }}>€{p.price.toFixed(2)}</strong>
@@ -1577,7 +1498,7 @@ export default function AdminDashboard({
               <div className="dashboard-panel-card">
                 <div className="panel-header-row">
                   <div>
-                    <h2 style={{ margin: '0 0 4px', fontSize: '1.4rem' }}>Gjendja e Magazinës (Inventory)</h2>
+                    <h2 style={{ margin: '0 0 4px', fontSize: '1.4rem' }}>Gjendja e magazinës</h2>
                     <p style={{ margin: 0, color: '#64748b', fontSize: '0.9rem' }}>
                       Monitoroni dhe përditësoni stokun për çdo produkt. Stoku zbritet automatikisht me çdo porosi të kryer.
                     </p>
@@ -1705,7 +1626,7 @@ export default function AdminDashboard({
                               </div>
                             </td>
                             <td>
-                              <span style={{ textTransform: 'capitalize' }}>{p.category}</span>
+                              <span>{getCategoryName(p.category, categories)}</span>
                             </td>
                             <td><strong>€{p.price.toFixed(2)}</strong></td>
                             <td>
@@ -1878,7 +1799,7 @@ export default function AdminDashboard({
 
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                  Etiketë / Badge (Opsionale)
+                  Etiketë (opsionale)
                 </label>
                 <input
                   type="text"
@@ -1978,7 +1899,7 @@ export default function AdminDashboard({
 
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
-                  Etiketë / Badge (Opsionale)
+                  Etiketë (opsionale)
                 </label>
                 <input
                   type="text"

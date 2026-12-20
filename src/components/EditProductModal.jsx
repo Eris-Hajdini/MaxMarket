@@ -12,7 +12,7 @@ const SAMPLE_IMAGES = [
   { label: 'Peshqirë Banjo', url: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=800&q=80' }
 ];
 
-const PRESET_BADGES = ['E Re', 'Top Brend', 'Më e Shitura', 'Koleksion i Ri', 'Ekskluzive'];
+const PRESET_BADGES = ['E Re', 'Markë e njohur', 'Më e Shitura', 'Koleksion i Ri', 'Ekskluzive'];
 
 export default function EditProductModal({ 
   isOpen = true, 
@@ -225,7 +225,7 @@ export default function EditProductModal({
             {/* Badges / Etiketa */}
             <div className="modern-form-group">
               <label className="modern-label">
-                Etiketë / Badge (Opsionale)
+                Etiketë (opsionale)
               </label>
               <div className="modern-badge-chips">
                 {PRESET_BADGES.map((b) => (
@@ -266,7 +266,7 @@ export default function EditProductModal({
                 </div>
                 <div className="dropzone-text-group">
                   <span className="dropzone-main-text">
-                    <strong>Zgjidh foto nga kompjuteri (Browse PC)</strong>
+                    <strong>Zgjidh foto nga kompjuteri</strong>
                   </span>
                   <span className="dropzone-sub-text">
                     Kliko këtu për të ngarkuar foto nga PC (PNG, JPG, WEBP)
@@ -308,7 +308,7 @@ export default function EditProductModal({
                 <div className="modern-img-preview-card">
                   <img
                     src={photo}
-                    alt="Preview"
+                    alt="Pamje paraprake"
                     className="modern-img-thumbnail"
                   />
                   <div className="preview-card-info" style={{ flex: 1 }}>
