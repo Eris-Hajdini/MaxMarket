@@ -234,15 +234,15 @@
     radial-gradient(ellipse at 86% 20%, rgba(237, 151, 94, .22), transparent 34%),
     linear-gradient(120deg, #fffaf5 0%, #fff4e9 55%, #ffead8 100%);
   display: grid;
-  gap: clamp(32px, 7vw, 100px);
-  grid-template-columns: minmax(0, .9fr) minmax(400px, 1.1fr);
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0 auto;
   max-width: 1640px;
-  min-height: 560px;
-  padding: 56px clamp(28px, 4vw, 64px) 60px;
+  min-height: 0;
+  padding: 42px clamp(28px, 4vw, 64px) 20px;
 }
 
-.customer-store .storefront-hero-copy { max-width: 590px; padding: 12px 0 22px; }
+.customer-store .storefront-hero-copy { max-width: 800px; padding: 0; }
 .customer-store .storefront-hero-eyebrow,
 .customer-store .storefront-kicker {
   color: #a94c22;
@@ -370,6 +370,7 @@
 .customer-store .storefront-benefits strong { font-size: 11px; font-weight: 750; }
 .customer-store .storefront-benefits small { color: var(--store-muted); font-size: 10px; }
 .customer-store .storefront-section { margin: 0 auto; max-width: 1520px; padding: 77px clamp(20px, 3vw, 40px); }
+.customer-store .storefront-categories { padding-top: 37px; }
 .customer-store .storefront-section-heading { align-items: end; display: flex; gap: 25px; justify-content: space-between; margin-bottom: 25px; }
 .customer-store .storefront-section-heading h2 { color: var(--store-ink); font-size: clamp(28px, 3.2vw, 39px); font-weight: 720; letter-spacing: -.055em; line-height: 1.1; margin: 10px 0 0; }
 .customer-store .storefront-section-heading p { color: var(--store-muted); font-size: 12px; margin: 9px 0 0; }
@@ -681,7 +682,7 @@
   .customer-store .store-header-primary { gap: 17px; grid-template-columns: 145px minmax(180px, 1fr) auto; }
   .customer-store .store-brand img { max-width: 140px; }
   .customer-store .store-header-actions { gap: 12px; }
-  .customer-store .storefront-hero { gap: 34px; grid-template-columns: minmax(0, .92fr) minmax(340px, 1.08fr); padding-left: 5vw; padding-right: 5vw; }
+  .customer-store .storefront-hero { gap: 0; grid-template-columns: minmax(0, 1fr); padding-left: 5vw; padding-right: 5vw; }
   .customer-store .storefront-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .customer-store .storefront-product-grid,
   .customer-store .clean-products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

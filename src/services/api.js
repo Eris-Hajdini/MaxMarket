@@ -1,4 +1,4 @@
-import { PRODUCTS as initialProducts, CATEGORIES as initialCategories } from '../data';
+import { PRODUCTS as initialProducts, CATEGORIES as initialCategories } from '../data.js';
 
 const PRODUCTS_KEY = 'mixzone_products_v5';
 const CATEGORIES_KEY = 'mixzone_categories_v5';
@@ -18,12 +18,16 @@ async function request(path, options = {}) {
   });
   let data = {};
   try {
-    data = await response.json();
+    const responseBody = await response.text();
+    data = responseBody ? JSON.parse(responseBody) : {};
   } catch {
     data = {};
   }
   if (!response.ok) {
-    const error = new Error(data.error || `Kërkesa dështoi (${response.status}).`);
+    const fallbackMessage = path === '/customer/register'
+      ? 'Llogaria nuk mund të krijohej. Kontrolloni të dhënat dhe provoni përsëri.'
+      : `Kërkesa dështoi (${response.status}).`;
+    const error = new Error(data?.error || fallbackMessage);
     error.status = response.status;
     throw error;
   }

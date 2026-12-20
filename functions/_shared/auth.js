@@ -2,7 +2,8 @@ const cookieName = "__Host-maxmarket_admin";
 const sessionLifetime = 8 * 60 * 60;
 const customerCookieName = "__Host-maxmarket_customer";
 const customerSessionLifetime = 30 * 24 * 60 * 60;
-const passwordIterations = 120_000;
+// Cloudflare Workers' WebCrypto rejects PBKDF2 counts above 100,000.
+const passwordIterations = 100_000;
 
 function base64Url(bytes) {
   return btoa(String.fromCharCode(...new Uint8Array(bytes)))

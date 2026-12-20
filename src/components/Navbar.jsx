@@ -188,9 +188,8 @@ export default function Navbar({
       </div>
 
       <nav className="store-category-nav" aria-label="Kategoritë e dyqanit">
-        <button type="button" className={currentPage === 'home' ? 'active' : ''} onClick={goHome}>Kreu</button>
         <button type="button" className={currentPage === 'products' && activeCategory === 'all' ? 'active' : ''} onClick={goToProducts}>Produktet</button>
-        <button type="button" className={currentPage === 'home' ? '' : 'active'} onClick={goToCategories}>Kategoritë</button>
+        <button type="button" className={currentPage === 'home' ? 'active' : ''} onClick={goToCategories}>Kategoritë</button>
         <button type="button" className={activeCategory === 'offers' && currentPage === 'products' ? 'active store-nav-offers' : 'store-nav-offers'} onClick={goToOffers}>
           Ofertat
         </button>
@@ -199,7 +198,6 @@ export default function Navbar({
 
       {mobileMenuOpen && (
         <nav className="store-mobile-menu" aria-label="Menuja kryesore">
-          <button type="button" onClick={goHome}>Kreu</button>
           <button type="button" onClick={goToProducts}>Të gjitha produktet</button>
           <button type="button" onClick={goToCategories}>Kategoritë</button>
           <button type="button" onClick={goToOffers}>Ofertat</button>

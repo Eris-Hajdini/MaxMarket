@@ -774,28 +774,12 @@ function App() {
               <StorefrontHome
                 products={visibleProducts}
                 categories={categoriesList}
-                wishlist={visibleWishlist}
                 onSelectCategory={(categoryId) => {
                   setActiveCategory(categoryId);
                   setSearchQuery('');
                   setStorePage('products');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                onShowAll={() => {
-                  setActiveCategory('all');
-                  setSearchQuery('');
-                  setStorePage('products');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onShowOffers={() => {
-                  setActiveCategory('offers');
-                  setSearchQuery('');
-                  setStorePage('products');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onToggleWishlist={handleToggleWishlist}
-                onAddToCart={handleAddToCart}
-                onQuickView={setQuickViewProduct}
               />
             ) : (
               /* ── DEDICATED PRODUCTS PAGE VIEW (ALL PRODUCTS & CATEGORY FILTERING) ── */
