@@ -569,21 +569,6 @@ function App() {
     }
   };
 
-  // Admin sets transport company for order
-  const handleUpdateTransport = async (orderId, company) => {
-    try {
-      await updateOrderApi({ orderId, transportCompany: company });
-      setOrders((prev) =>
-        prev.map((order) => (order.orderId === orderId ? { ...order, transportCompany: company } : order))
-      );
-      setApiNotice('');
-      return true;
-    } catch (error) {
-      setApiNotice(error.message || 'Transportuesi nuk mund të ruhej.');
-      return false;
-    }
-  };
-
   // Filter products by category and live search query
   const filteredProducts = visibleProducts.filter((p) => {
     let matchesCategory = true;
@@ -675,7 +660,6 @@ function App() {
           categories={categoriesList}
           onUpdateStatus={handleUpdateOrderStatus}
           onDeleteOrder={handleDeleteOrder}
-          onUpdateTransport={handleUpdateTransport}
           onAddProduct={() => setIsAddProductOpen(true)}
           onEditProduct={(p) => setEditingProduct(p)}
           onOpenProductSelector={() => setIsSelectorOpen(true)}
@@ -1113,7 +1097,6 @@ function App() {
           onClose={() => setIsOrdersOpen(false)}
           onUpdateStatus={handleUpdateOrderStatus}
           onDeleteOrder={handleDeleteOrder}
-          onUpdateTransport={handleUpdateTransport}
         />
       )}
 

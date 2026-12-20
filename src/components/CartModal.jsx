@@ -168,7 +168,7 @@ export default function CartModal({
             </div>
 
             <div className="cart-summary-line">
-              <span>Transporti në Kosovë</span>
+              <span>Dërgesa në Kosovë</span>
               {isFreeShipping ? (
                 <span className="shipping-free-badge">FALAS</span>
               ) : (
@@ -187,13 +187,13 @@ export default function CartModal({
               className="clean-checkout-proceed-btn"
               onClick={handleProceed}
             >
-              <span>Vazhdo te Porosia (Checkout)</span>
+              <span>Vazhdo te porosia</span>
               <ArrowRight size={18} />
             </button>
 
             <div className="cart-security-badge">
               <ShieldCheck size={14} color="#1e473b" />
-              <span>Pagesë e sigurt gjatë pranimit të porosisë (Cash)</span>
+              <span>Pagesë e sigurt me para në dorë gjatë pranimit të porosisë</span>
             </div>
           </div>
         )}

@@ -268,7 +268,7 @@ export default function CheckoutModal({ isOpen = true, onClose, cart, currentUse
                     <strong>€{subtotal.toFixed(2)}</strong>
                   </div>
                   <div className="mini-row">
-                    <span>Transporti:</span>
+                    <span>Dërgesa:</span>
                     <strong className={shipping === 0 ? "free-text" : ""}>
                       {shipping === 0 ? "FALAS" : `€${shipping.toFixed(2)}`}
                     </strong>
