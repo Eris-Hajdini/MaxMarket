@@ -38,7 +38,7 @@ export default function OrdersModal({ isOpen, onClose, orders, onUpdateStatus, o
             <Package size={15} /> Paneli i Porosive (Admin)
           </div>
           <h2>Porositë e Klientëve</h2>
-          <p>Përditësoni statusin në kohë reale: Në Pritje, Rrugës (On The Way) ose e Kompletuar.</p>
+          <p>Përditësoni statusin në kohë reale: Në pritje, Në dërgesë ose e përfunduar.</p>
 
           {/* Orders Filter Tabs */}
           <div className="orders-status-tabs">
