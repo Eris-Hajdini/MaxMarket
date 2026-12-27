@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight, PackageCheck, ShoppingBag, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, House, ShieldCheck, Truck } from 'lucide-react';
 
 const CATEGORY_IMAGES = {
   kitchen: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
@@ -17,45 +17,37 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
     <div className="storefront-home">
       <section className="storefront-hero" aria-labelledby="storefront-hero-title">
         <div className="storefront-hero-copy">
-          <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · JETESA MË E LEHTË</div>
-          <h1 id="storefront-hero-title">Shfleto sipas<br /><span>kategorisë.</span></h1>
-          <p>Zgjidh një kategori dhe gjej shpejt atë që të duhet.</p>
+          <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · PËR SHTËPINË TUAJ</div>
+          <h1 id="storefront-hero-title">Më shumë lehtësi<br /><span>për shtëpinë tuaj.</span></h1>
+          <p>Zbuloni artikuj të dobishëm për kuzhinë, organizim dhe përditshmëri. Porositni lehtë dhe pranoni te dera.</p>
+          <div className="storefront-hero-actions">
+            <button type="button" className="storefront-button storefront-button-primary" onClick={() => onSelectCategory?.('all')}>
+              Shfleto produktet <ArrowRight size={17} />
+            </button>
+            <button
+              type="button"
+              className="storefront-button storefront-button-quiet"
+              onClick={() => document.getElementById('store-categories')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Eksploro kategoritë
+            </button>
+          </div>
+          <div className="storefront-hero-assurance" aria-label="Përfitimet e porosisë">
+            <span><Truck size={15} /> Dërgesë në gjithë Kosovën</span>
+            <i aria-hidden="true" />
+            <span><ShieldCheck size={15} /> Pagesë gjatë pranimit</span>
+          </div>
         </div>
 
-        <aside className="storefront-hero-feature" aria-labelledby="storefront-order-title">
-          <div className="storefront-feature-heading">
-            <span className="storefront-feature-mark"><PackageCheck size={19} /></span>
-            <span className="storefront-feature-eyebrow">SI FUNKSIONON MIXZONE</span>
+        <div className="storefront-hero-visual">
+          <div className="storefront-hero-image-shell">
+            <img src="/mixzone-hero-products-transparent.png" alt="Artikuj për kuzhinë dhe shtëpi" fetchPriority="high" />
           </div>
-          <h2 id="storefront-order-title">Blerje e thjeshtë,<br /><span>nga shporta te dera.</span></h2>
-          <p>Gjej të duhurat për shtëpinë dhe porosit pa komplikime.</p>
-
-          <ol className="storefront-order-steps">
-            <li>
-              <span className="storefront-step-icon"><ShoppingBag size={17} /></span>
-              <span><strong>Zgjidh çfarë të duhet</strong><small>Shfleto kategoritë e dyqanit</small></span>
-              <span className="storefront-step-number">01</span>
-            </li>
-            <li>
-              <span className="storefront-step-icon"><PackageCheck size={17} /></span>
-              <span><strong>Porosit me lehtësi</strong><small>Plotëso porosinë online</small></span>
-              <span className="storefront-step-number">02</span>
-            </li>
-            <li>
-              <span className="storefront-step-icon"><Truck size={17} /></span>
-              <span><strong>Pranoje te dera</strong><small>Paguaj gjatë pranimit</small></span>
-              <span className="storefront-step-number">03</span>
-            </li>
-          </ol>
-
-          <button
-            type="button"
-            className="storefront-feature-link"
-            onClick={() => document.getElementById('store-categories')?.scrollIntoView({ behavior: 'smooth' })}
-          >
-            Shfleto kategoritë <ArrowRight size={16} />
-          </button>
-        </aside>
+          <div className="storefront-hero-visual-note">
+            <span className="storefront-hero-note-icon"><House size={18} /></span>
+            <span><strong>Përditshmëria, më e lehtë</strong><small>Gjeni gjërat e duhura për shtëpinë</small></span>
+          </div>
+        </div>
       </section>
 
       <section className="storefront-section storefront-categories" id="store-categories">
