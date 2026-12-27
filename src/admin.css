@@ -3,29 +3,29 @@
    ========================================================================== */
 
 :root {
-  --admin-bg: #f8fafc;
+  --admin-bg: #f5f7f5;
   --admin-card-bg: #ffffff;
-  --admin-sidebar-bg: #0f172a;
-  --admin-sidebar-hover: #1e293b;
-  --admin-sidebar-active: #2563eb;
-  --admin-sidebar-text: #94a3b8;
+  --admin-sidebar-bg: #182a22;
+  --admin-sidebar-hover: #243c30;
+  --admin-sidebar-active: #32715b;
+  --admin-sidebar-text: #a9beb2;
   --admin-sidebar-text-active: #ffffff;
-  --admin-border: #e2e8f0;
-  --admin-text-main: #0f172a;
-  --admin-text-muted: #64748b;
-  --admin-primary: #2563eb;
-  --admin-primary-hover: #1d4ed8;
-  --admin-green: #16a34a;
-  --admin-green-bg: #dcfce7;
+  --admin-border: #e2e9e3;
+  --admin-text-main: #202a25;
+  --admin-text-muted: #68766d;
+  --admin-primary: #32715b;
+  --admin-primary-hover: #285943;
+  --admin-green: #16835d;
+  --admin-green-bg: #e6f4ec;
   --admin-purple: #9333ea;
   --admin-purple-bg: #f3e8ff;
-  --admin-blue: #2563eb;
-  --admin-blue-bg: #eff6ff;
+  --admin-blue: #32715b;
+  --admin-blue-bg: #eaf3ed;
   --admin-orange: #ea580c;
   --admin-orange-bg: #ffedd5;
   --admin-amber: #d97706;
   --admin-amber-bg: #fef3c7;
-  --admin-font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --admin-font: Inter, system-ui, -apple-system, sans-serif;
 }
 
 .admin-export-orders-btn {
@@ -63,6 +63,11 @@
   color: var(--admin-text-main);
   position: relative;
   overflow-x: hidden;
+}
+
+.admin-layout :focus-visible {
+  outline: 3px solid rgba(50, 113, 91, .35);
+  outline-offset: 2px;
 }
 
 /* ── Sidebar ── */
@@ -203,9 +208,9 @@
   justify-content: space-between;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(37, 99, 235, 0.12);
-  color: #60a5fa;
-  border: 1px solid rgba(96, 165, 250, 0.25);
+  background: rgba(91, 157, 118, 0.14);
+  color: #b7d9c2;
+  border: 1px solid rgba(139, 190, 155, 0.25);
   font-family: inherit;
   font-size: 0.88rem;
   font-weight: 600;
@@ -215,7 +220,7 @@
 }
 
 .view-store-btn:hover {
-  background: rgba(37, 99, 235, 0.22);
+  background: rgba(91, 157, 118, 0.26);
   color: #ffffff;
 }
 
@@ -290,7 +295,7 @@
 .admin-search-box:focus-within {
   background: #ffffff;
   border-color: var(--admin-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(50, 113, 91, 0.12);
 }
 
 .admin-search-box input {
@@ -458,7 +463,7 @@
 .notif-dot {
   width: 8px;
   height: 8px;
-  background: #2563eb;
+  background: var(--admin-primary);
   border-radius: 50%;
   margin-top: 6px;
   flex-shrink: 0;
@@ -757,9 +762,9 @@
 }
 
 .timeframe-btn.active {
-  background: #2563eb;
+  background: var(--admin-primary);
   color: #ffffff;
-  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 1px 3px rgba(50, 113, 91, 0.25);
 }
 
 /* SVG Chart Layout */
@@ -777,13 +782,13 @@
 
 /* Tooltip on Active Point */
 .chart-tooltip-badge {
-  background: #1d4ed8;
+  background: var(--admin-primary-hover);
   color: #ffffff;
   font-size: 0.78rem;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35);
+  box-shadow: 0 4px 12px rgba(40, 89, 67, 0.28);
 }
 
 /* Recent Activity Card */
@@ -791,7 +796,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #2563eb;
+  color: var(--admin-primary);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
@@ -842,8 +847,8 @@
   color: #16a34a;
 }
 .activity-icon-bubble.blue {
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--admin-blue-bg);
+  color: var(--admin-blue);
 }
 .activity-icon-bubble.orange {
   background: #ffedd5;
@@ -1068,11 +1073,11 @@
   position: sticky;
   top: 0;
   z-index: 9999;
-  background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+  background: linear-gradient(90deg, #182a22 0%, #243c30 100%);
   color: #ffffff;
   padding: 10px 20px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-  border-bottom: 2px solid #2563eb;
+  border-bottom: 2px solid var(--admin-primary);
 }
 
 .admin-store-banner-inner {
@@ -1094,7 +1099,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #2563eb;
+  background: var(--admin-primary);
   color: #ffffff;
   border: none;
   padding: 6px 14px;
@@ -1106,7 +1111,7 @@
 }
 
 .admin-return-dashboard-btn:hover {
-  background: #1d4ed8;
+  background: var(--admin-primary-hover);
   transform: translateY(-1px);
 }
 
