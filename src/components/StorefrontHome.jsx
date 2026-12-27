@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight, House, PackageCheck, ShieldCheck, Sparkles, Truck, Utensils } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, PackageCheck, ShieldCheck, Sparkles, Truck, Utensils } from 'lucide-react';
 
 const CATEGORY_IMAGES = {
   kitchen: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
@@ -17,9 +17,9 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
     <div className="storefront-home">
       <section className="storefront-hero" aria-labelledby="storefront-hero-title">
         <div className="storefront-hero-copy">
-          <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · PËR SHTËPINË TUAJ</div>
-          <h1 id="storefront-hero-title">Gjërat e duhura<br /><span>për shtëpinë tuaj.</span></h1>
-          <p>Zbuloni artikuj praktikë për kuzhinë, organizim dhe çdo ditë. Porositni online dhe paguani kur porosia të mbërrijë.</p>
+          <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · IDE TË DOBISHME PËR ÇDO DITË</div>
+          <h1 id="storefront-hero-title">Më pak kërkim.<br /><span>Më shumë zgjidhje.</span></h1>
+          <p>Nga kuzhina te organizimi i shtëpisë, gjeni gjëra të zgjedhura për përditshmëri më të lehtë. Porositni online dhe paguani kur porosia të mbërrijë.</p>
           <div className="storefront-hero-actions">
             <button type="button" className="storefront-button storefront-button-primary" onClick={() => onSelectCategory?.('all')}>
               Shfleto produktet <ArrowRight size={17} />
@@ -40,20 +40,18 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
         </div>
 
         <div className="storefront-hero-visual">
-          <div className="storefront-hero-orbit" role="group" aria-label="Fushat kryesore të MixZone">
-            <div className="storefront-hero-orbit-ring" aria-hidden="true" />
-            <div className="storefront-hero-home-orb" aria-hidden="true">
-              <House size={82} strokeWidth={1.25} />
-              <Sparkles className="storefront-hero-orb-sparkle" size={21} />
+          <div className="storefront-hero-signature" role="img" aria-label="MixZone: pak gjëra, shumë zgjidhje">
+            <span className="storefront-signature-kicker">GJËRA TË ZGJEDHURA · PËR JETËN E PËRDITSHME</span>
+            <span className="storefront-signature-stamp" aria-hidden="true">MZ</span>
+            <div className="storefront-signature-wordmark" aria-hidden="true">
+              <span className="storefront-signature-mix">MI<span>X</span></span>
+              <span className="storefront-signature-zone">ZONE<span>.</span></span>
             </div>
-            <div className="storefront-hero-category-chip storefront-hero-category-kitchen">
-              <span><Utensils size={17} /></span>Kuzhinë
-            </div>
-            <div className="storefront-hero-category-chip storefront-hero-category-storage">
-              <span><PackageCheck size={17} /></span>Organizim
-            </div>
-            <div className="storefront-hero-category-chip storefront-hero-category-everyday">
-              <span><Sparkles size={17} /></span>Përditshmëri
+            <span className="storefront-signature-tagline">Pak gjëra. Shumë zgjidhje.</span>
+            <div className="storefront-signature-categories" aria-hidden="true">
+              <span><Utensils size={15} />KUZHINË</span>
+              <span><PackageCheck size={15} />ORGANIZIM</span>
+              <span><Sparkles size={15} />PËRDITSHMËRI</span>
             </div>
           </div>
         </div>
