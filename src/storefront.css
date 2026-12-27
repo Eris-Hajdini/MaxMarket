@@ -301,10 +301,19 @@
 .customer-store .storefront-hero-assurance span { align-items: center; display: inline-flex; gap: 7px; }
 .customer-store .storefront-hero-assurance svg { color: var(--store-blue); }
 .customer-store .storefront-hero-assurance i { background: #cdd8d0; height: 15px; width: 1px; }
-.customer-store .storefront-hero-visual { align-items: center; display: flex; justify-content: flex-end; min-height: 465px; position: relative; }
-.customer-store .storefront-hero-visual::before { aspect-ratio: 1; background: linear-gradient(145deg, #dceade, #eaf1eb); border-radius: 50%; content: ""; position: absolute; right: 3%; top: 50%; transform: translateY(-50%); width: min(82%, 500px); }
-.customer-store .storefront-hero-image-shell { aspect-ratio: 1.43; background: #f7f4ef; border: 1px solid rgba(74, 117, 86, .12); border-radius: 26px 26px 96px 26px; box-shadow: 0 26px 60px rgba(36, 68, 47, .13); max-width: 680px; overflow: hidden; position: relative; width: 100%; z-index: 1; }
-.customer-store .storefront-hero-image-shell img { height: 100%; object-fit: cover; object-position: center; width: 100%; }
+.customer-store .storefront-hero-visual { align-items: center; display: flex; justify-content: center; min-height: 465px; position: relative; }
+.customer-store .storefront-hero-visual-stage { align-items: center; display: flex; height: 100%; justify-content: center; min-height: 420px; position: relative; width: 100%; }
+.customer-store .storefront-hero-visual-stage::before,
+.customer-store .storefront-hero-visual-stage::after { aspect-ratio: 1; border-radius: 50%; content: ""; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.customer-store .storefront-hero-visual-stage::before { background: linear-gradient(145deg, #e6efe7, #d9e8dc); width: min(82%, 440px); z-index: 0; }
+.customer-store .storefront-hero-visual-stage::after { border: 1px solid rgba(50, 113, 91, .12); box-shadow: 0 0 0 28px rgba(255, 255, 255, .18); width: min(94%, 510px); z-index: 0; }
+.customer-store .storefront-hero-home-mark { align-items: center; aspect-ratio: 1; background: linear-gradient(150deg, #fff, #f8fbf8); border: 1px solid rgba(74, 117, 86, .16); border-radius: 38%; box-shadow: 0 24px 60px rgba(36, 68, 47, .13); color: var(--store-blue); display: flex; justify-content: center; position: relative; width: clamp(190px, 24vw, 270px); z-index: 1; }
+.customer-store .storefront-hero-home-mark::before { border: 1px solid rgba(50, 113, 91, .09); border-radius: 32%; content: ""; inset: 14px; position: absolute; }
+.customer-store .storefront-hero-home-mark svg { filter: drop-shadow(0 8px 12px rgba(50, 113, 91, .12)); }
+.customer-store .storefront-hero-art-chip { align-items: center; background: rgba(255, 255, 255, .96); border: 1px solid rgba(74, 117, 86, .13); border-radius: 18px; box-shadow: 0 14px 32px rgba(36, 68, 47, .1); color: var(--store-blue-dark); display: inline-flex; height: 58px; justify-content: center; position: absolute; width: 58px; z-index: 2; }
+.customer-store .storefront-hero-art-chip-kitchen { left: 13%; top: 17%; transform: rotate(-8deg); }
+.customer-store .storefront-hero-art-chip-home { right: 10%; top: 24%; transform: rotate(7deg); }
+.customer-store .storefront-hero-art-chip-everyday { bottom: 18%; left: 18%; transform: rotate(5deg); }
 .customer-store .storefront-hero-visual-note { align-items: center; background: rgba(255, 255, 255, .96); border: 1px solid rgba(74, 117, 86, .14); border-radius: 14px; bottom: 24px; box-shadow: 0 14px 34px rgba(36, 68, 47, .12); display: flex; gap: 11px; left: 0; padding: 12px 15px; position: absolute; z-index: 2; }
 .customer-store .storefront-hero-note-icon { align-items: center; background: var(--store-blue-soft); border-radius: 10px; color: var(--store-blue-dark); display: inline-flex; height: 38px; justify-content: center; width: 38px; }
 .customer-store .storefront-hero-visual-note > span:last-child { display: flex; flex-direction: column; gap: 3px; }
@@ -744,7 +753,9 @@
   .customer-store .store-action-icon > svg { height: 18px; width: 18px; }
   .customer-store .storefront-hero { padding-left: 17px; padding-right: 17px; }
   .customer-store .storefront-hero-visual { min-height: 270px; }
-  .customer-store .storefront-hero-image-shell { aspect-ratio: 1.35; border-radius: 20px 20px 70px 20px; }
+  .customer-store .storefront-hero-visual-stage { min-height: 270px; }
+  .customer-store .storefront-hero-home-mark { width: clamp(175px, 53vw, 220px); }
+  .customer-store .storefront-hero-art-chip { border-radius: 15px; height: 48px; width: 48px; }
   .customer-store .storefront-hero-visual-note { bottom: 8px; gap: 8px; padding: 9px 11px; }
   .customer-store .storefront-hero-note-icon { height: 33px; width: 33px; }
   .customer-store .storefront-hero-visual-note strong { font-size: 10px; }

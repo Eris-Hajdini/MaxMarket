@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight, House, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, House, PackageCheck, ShieldCheck, Sparkles, Truck, Utensils } from 'lucide-react';
 
 const CATEGORY_IMAGES = {
   kitchen: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
@@ -40,12 +40,15 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
         </div>
 
         <div className="storefront-hero-visual">
-          <div className="storefront-hero-image-shell">
-            <img src="/mixzone-hero-products-transparent.png" alt="Artikuj për kuzhinë dhe shtëpi" fetchPriority="high" />
+          <div className="storefront-hero-visual-stage" aria-hidden="true">
+            <div className="storefront-hero-home-mark"><House size={96} strokeWidth={1.35} /></div>
+            <span className="storefront-hero-art-chip storefront-hero-art-chip-kitchen"><Utensils size={20} /></span>
+            <span className="storefront-hero-art-chip storefront-hero-art-chip-home"><PackageCheck size={20} /></span>
+            <span className="storefront-hero-art-chip storefront-hero-art-chip-everyday"><Sparkles size={19} /></span>
           </div>
           <div className="storefront-hero-visual-note">
             <span className="storefront-hero-note-icon"><House size={18} /></span>
-            <span><strong>Përditshmëria, më e lehtë</strong><small>Gjeni gjërat e duhura për shtëpinë</small></span>
+            <span><strong>Për shtëpinë tuaj</strong><small>Kuzhinë · organizim · përditshmëri</small></span>
           </div>
         </div>
       </section>
