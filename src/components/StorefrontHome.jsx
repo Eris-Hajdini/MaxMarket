@@ -40,18 +40,20 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
         </div>
 
         <div className="storefront-hero-visual">
-          <div className="storefront-hero-showcase" role="group" aria-label="Fushat kryesore të MixZone">
-            <div className="storefront-showcase-heading">
-              <span className="storefront-showcase-mark"><House size={17} /></span>
-              <span><strong>MIXZONE</strong><small>PËR SHTËPINË TUAJ</small></span>
+          <div className="storefront-hero-orbit" role="group" aria-label="Fushat kryesore të MixZone">
+            <div className="storefront-hero-orbit-ring" aria-hidden="true" />
+            <div className="storefront-hero-home-orb" aria-hidden="true">
+              <House size={82} strokeWidth={1.25} />
+              <Sparkles className="storefront-hero-orb-sparkle" size={21} />
             </div>
-            <div className="storefront-showcase-center" aria-hidden="true">
-              <div className="storefront-showcase-home-icon"><House size={86} strokeWidth={1.3} /></div>
+            <div className="storefront-hero-category-chip storefront-hero-category-kitchen">
+              <span><Utensils size={17} /></span>Kuzhinë
             </div>
-            <div className="storefront-showcase-categories">
-              <span><Utensils size={16} /><small>Kuzhinë</small></span>
-              <span><PackageCheck size={16} /><small>Organizim</small></span>
-              <span><Sparkles size={16} /><small>Përditshmëri</small></span>
+            <div className="storefront-hero-category-chip storefront-hero-category-storage">
+              <span><PackageCheck size={17} /></span>Organizim
+            </div>
+            <div className="storefront-hero-category-chip storefront-hero-category-everyday">
+              <span><Sparkles size={17} /></span>Përditshmëri
             </div>
           </div>
         </div>
