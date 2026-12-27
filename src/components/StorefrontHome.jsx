@@ -18,8 +18,8 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
       <section className="storefront-hero" aria-labelledby="storefront-hero-title">
         <div className="storefront-hero-copy">
           <div className="storefront-hero-eyebrow"><span className="storefront-eyebrow-dot" /> MIXZONE · PËR SHTËPINË TUAJ</div>
-          <h1 id="storefront-hero-title">Më shumë lehtësi<br /><span>për shtëpinë tuaj.</span></h1>
-          <p>Zbuloni artikuj të dobishëm për kuzhinë, organizim dhe përditshmëri. Porositni lehtë dhe pranoni te dera.</p>
+          <h1 id="storefront-hero-title">Gjërat e duhura<br /><span>për shtëpinë tuaj.</span></h1>
+          <p>Zbuloni artikuj praktikë për kuzhinë, organizim dhe çdo ditë. Porositni online dhe paguani kur porosia të mbërrijë.</p>
           <div className="storefront-hero-actions">
             <button type="button" className="storefront-button storefront-button-primary" onClick={() => onSelectCategory?.('all')}>
               Shfleto produktet <ArrowRight size={17} />
@@ -29,7 +29,7 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
               className="storefront-button storefront-button-quiet"
               onClick={() => document.getElementById('store-categories')?.scrollIntoView({ behavior: 'smooth' })}
             >
-              Eksploro kategoritë
+              Zbulo kategoritë
             </button>
           </div>
           <div className="storefront-hero-assurance" aria-label="Përfitimet e porosisë">
@@ -40,15 +40,19 @@ export default function StorefrontHome({ products = [], categories = [], onSelec
         </div>
 
         <div className="storefront-hero-visual">
-          <div className="storefront-hero-visual-stage" aria-hidden="true">
-            <div className="storefront-hero-home-mark"><House size={96} strokeWidth={1.35} /></div>
-            <span className="storefront-hero-art-chip storefront-hero-art-chip-kitchen"><Utensils size={20} /></span>
-            <span className="storefront-hero-art-chip storefront-hero-art-chip-home"><PackageCheck size={20} /></span>
-            <span className="storefront-hero-art-chip storefront-hero-art-chip-everyday"><Sparkles size={19} /></span>
-          </div>
-          <div className="storefront-hero-visual-note">
-            <span className="storefront-hero-note-icon"><House size={18} /></span>
-            <span><strong>Për shtëpinë tuaj</strong><small>Kuzhinë · organizim · përditshmëri</small></span>
+          <div className="storefront-hero-showcase" role="group" aria-label="Fushat kryesore të MixZone">
+            <div className="storefront-showcase-heading">
+              <span className="storefront-showcase-mark"><House size={17} /></span>
+              <span><strong>MIXZONE</strong><small>PËR SHTËPINË TUAJ</small></span>
+            </div>
+            <div className="storefront-showcase-center" aria-hidden="true">
+              <div className="storefront-showcase-home-icon"><House size={86} strokeWidth={1.3} /></div>
+            </div>
+            <div className="storefront-showcase-categories">
+              <span><Utensils size={16} /><small>Kuzhinë</small></span>
+              <span><PackageCheck size={16} /><small>Organizim</small></span>
+              <span><Sparkles size={16} /><small>Përditshmëri</small></span>
+            </div>
           </div>
         </div>
       </section>
