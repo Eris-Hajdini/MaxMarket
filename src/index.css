@@ -9466,39 +9466,27 @@ body {
   overflow: hidden;
   border: 0;
   border-radius: 0 0 34px 34px;
-  background:
-    radial-gradient(ellipse 48% 72% at 92% 102%, rgba(235, 183, 157, 0.5), transparent 70%),
-    radial-gradient(ellipse 52% 74% at 100% -12%, rgba(255, 255, 255, 0.94), transparent 70%),
-    linear-gradient(112deg, #fff8f1 0%, #fff3ea 53%, #f8e4d8 100%);
+  background: linear-gradient(112deg, #fffaf6 0%, #fff4ec 58%, #f9e8dc 100%);
   box-shadow: none;
 }
 
 .customer-store .mz-editorial-hero::before {
   position: absolute;
   z-index: 0;
-  top: -62%;
-  right: 12%;
-  width: 49%;
-  height: 155%;
+  inset: auto;
+  top: 50%;
+  right: 4%;
+  width: min(45vw, 600px);
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.38);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.48) 48%, rgba(255, 255, 255, 0) 72%);
   content: "";
   pointer-events: none;
-  transform: rotate(-17deg);
+  transform: translateY(-53%);
 }
 
 .customer-store .mz-editorial-hero::after {
-  position: absolute;
-  z-index: 0;
-  right: -14%;
-  bottom: -83%;
-  width: 56%;
-  height: 148%;
-  border-radius: 50%;
-  background: rgba(228, 163, 128, 0.23);
-  content: "";
-  pointer-events: none;
-  transform: rotate(-17deg);
+  content: none;
 }
 
 .customer-store .mz-hero-soft-bg {
@@ -9575,20 +9563,41 @@ body {
 
 .customer-store .mz-hero-visual {
   min-height: 430px;
+  isolation: isolate;
+}
+
+.customer-store .mz-hero-visual::after {
+  position: absolute;
+  z-index: 0;
+  right: 11%;
+  bottom: 12%;
+  left: 18%;
+  height: 7%;
+  border-radius: 50%;
+  background: rgba(106, 68, 46, 0.13);
+  content: "";
+  filter: blur(20px);
+  pointer-events: none;
 }
 
 .customer-store .mz-hero-slider-stage {
   min-height: 430px;
+  overflow: visible;
   border-radius: 0;
   background: transparent;
+}
+
+.customer-store .mz-hero-slider-wrap {
+  position: relative;
+  z-index: 1;
 }
 
 .customer-store .mz-hero-slide-img,
 .customer-store .mz-hero-product-only {
   border-radius: 0;
   object-fit: contain;
-  object-position: right center;
-  mask-image: linear-gradient(to right, transparent 0%, #000 16%);
+  object-position: center;
+  mask-image: none;
 }
 
 .customer-store .mz-hero-image-caption {
